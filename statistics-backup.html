@@ -1,0 +1,2011 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mathematica - Tính thể tích khối 3D</title>
+  <style>
+    :root {
+      --ink:#17233c; --muted:#6d7891; --line:#dde3ef; --blue:#5474d8; --navy:#16213d;
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; min-height:100vh; color:var(--ink);
+      font-family:Inter,"Segoe UI",Arial,sans-serif;
+      background:radial-gradient(circle at 85% 10%,rgba(84,116,216,.11),transparent 18rem),linear-gradient(135deg,#fbfcff,#f1f5fb);
+    }
+    .shell { min-height:100vh; display:grid; grid-template-columns:224px minmax(0,1fr); }
+    aside {
+      position:sticky; top:0; height:100vh; padding:28px 18px 22px;
+      background:rgba(255,255,255,.82); border-right:1px solid var(--line); backdrop-filter:blur(16px);
+    }
+    .brand { display:flex; align-items:center; gap:10px; margin:0 8px 30px; font-size:21px; font-weight:800; letter-spacing:-.5px; }
+    .brand-mark {
+      width:34px; height:34px; display:grid; place-items:center; border-radius:10px;
+      color:white; background:linear-gradient(135deg,var(--blue),#8d67cf);
+      box-shadow:0 8px 18px rgba(84,116,216,.22); font-family:Georgia,serif; font-size:22px;
+    }
+    nav { display:grid; gap:7px; }
+    .nav-item {
+      width:100%; border:0; border-radius:11px; padding:11px 12px; display:flex;
+      align-items:center; gap:11px; color:#7a8499; background:transparent;
+      font:600 14px inherit; cursor:pointer; text-align:left;
+    }
+    .nav-item.active { color:var(--ink); background:#edf2fd; }
+    .nav-icon {
+      width:22px; height:22px; display:grid; place-items:center; border:1.5px solid currentColor;
+      border-radius:7px; font-size:11px;
+    }
+    main { min-width:0; padding:25px 32px 32px; }
+    header { height:54px; display:flex; align-items:center; justify-content:space-between; }
+    h1 { margin:0; font-size:26px; letter-spacing:-.7px; }
+    .subtitle { margin-top:4px; color:var(--muted); font-size:13px; }
+    .header-actions { display:flex; gap:9px; }
+    .icon-button,.reset-button {
+      height:38px; border:1px solid var(--line); border-radius:10px; background:white; color:#66718a; cursor:pointer;
+    }
+    .icon-button { width:38px; }
+    .reset-button { padding:0 14px; font-weight:700; }
+    .workspace { margin-top:18px; display:grid; grid-template-columns:minmax(440px,1fr) 290px; gap:18px; }
+    .workspace.alternate-mode { grid-template-columns:1fr; }
+    .workspace.alternate-mode .side { display:none; }
+    .card {
+      background:rgba(255,255,255,.94); border:1px solid var(--line); border-radius:18px;
+      box-shadow:0 12px 32px rgba(43,63,108,.06);
+    }
+    .visual-card {
+      min-height:580px; padding:16px; display:grid;
+      grid-template-rows:auto minmax(420px,1fr) auto; overflow:hidden;
+    }
+    .formula-bar { display:flex; align-items:center; gap:10px; min-height:48px; }
+    .formula-chip {
+      min-width:44px; height:38px; border:1px solid #dfe5f1; border-radius:10px;
+      display:grid; place-items:center; color:#7d89a4; background:#fafbfe;
+      font-family:Georgia,serif; font-style:italic;
+    }
+    #formulaInput {
+      height:42px; min-width:0; flex:1; border:1px solid #dfe5f1; border-radius:11px;
+      padding:0 12px; color:var(--ink); background:#fff; font:600 15px Georgia,serif; outline:none;
+    }
+    #formulaInput:focus { border-color:#7c98ed; box-shadow:0 0 0 3px rgba(84,116,216,.09); }
+    #applyFormula {
+      height:42px; border:0; border-radius:11px; padding:0 16px;
+      color:white; background:var(--navy); font-weight:800; cursor:pointer;
+    }
+    .canvas-wrap {
+      position:relative; min-height:420px; margin:4px 0; border-radius:13px;
+      background:radial-gradient(circle at 50% 48%,rgba(118,145,215,.09),transparent 48%),linear-gradient(180deg,#fbfcff,#f7f9fd);
+      overflow:hidden;
+    }
+    #surfaceCanvas { width:100%; height:100%; display:block; cursor:grab; }
+    #surfaceCanvas:active { cursor:grabbing; }
+    .canvas-badge {
+      position:absolute; left:14px; top:12px; padding:7px 9px; border:1px solid rgba(214,220,234,.9);
+      border-radius:8px; color:#778198; background:rgba(255,255,255,.78); font-size:11px; pointer-events:none;
+    }
+    .axis-label { position:absolute; right:16px; bottom:12px; color:#9aa3b5; font:italic 12px Georgia,serif; }
+    .visual-card.mode-alternate { grid-template-rows:minmax(560px,1fr); }
+    .visual-card.mode-solid { grid-template-rows:minmax(560px,1fr); }
+    .visual-card.mode-alternate .formula-bar,
+    .visual-card.mode-alternate .canvas-wrap,
+    .visual-card.mode-alternate .visual-footer,
+    .visual-card.mode-alternate .error { display:none; }
+    .visual-card.mode-solid .formula-bar,
+    .visual-card.mode-solid .canvas-wrap,
+    .visual-card.mode-solid .alternate-panel,
+    .visual-card.mode-solid .visual-footer,
+    .visual-card.mode-solid .error { display:none; }
+    .solid-panel {
+      display:none; min-height:560px; padding:12px; grid-template-columns:minmax(250px,320px) minmax(0,1fr);
+      gap:14px; border-radius:13px; background:#f8fafc;
+    }
+    .visual-card.mode-solid .solid-panel { display:grid; }
+    .solid-settings,.solid-visual {
+      min-width:0; border:1px solid #e1e6f0; border-radius:12px; background:rgba(255,255,255,.9);
+    }
+    .solid-settings { padding:16px; }
+    .solid-settings h2 { margin:0 0 6px; font-size:15px; }
+    .solid-help { margin:0 0 14px; color:#7d879a; font-size:11px; line-height:1.5; }
+    .solid-settings label { display:block; margin:12px 0 5px; color:#68748b; font-size:12px; font-weight:700; }
+    .solid-settings select,.dimension-input {
+      width:100%; height:38px; padding:0 10px; border:1px solid #dfe5f1;
+    border-radius:8px; color:var(--ink); background:white; font:14px "Segoe UI",Arial,sans-serif;
+    }
+    .dimension-row { display:grid; grid-template-columns:minmax(0,1fr) 92px; gap:8px; align-items:center; }
+    .dimension-row output {
+      height:26px; display:grid; place-items:center; border-radius:6px; color:#6175ad; background:#f0f3fa; font-size:11px;
+    }
+    .dimension-input[type="range"] { height:26px; padding:0; accent-color:var(--blue); cursor:pointer; }
+    .interior-toggle {
+      width:100%; min-height:40px; margin-top:12px; border:1px solid #cbd6ef; border-radius:9px;
+      color:#536baf; background:#f5f8ff; font-weight:700; cursor:pointer;
+    }
+    .interior-toggle.active { color:white; border-color:#536fc0; background:#5d78c7; }
+    .volume-result { margin-top:16px; padding:13px; border:1px solid #dce5fa; border-radius:10px; background:#f5f8ff; }
+    .volume-result-label { color:#7d879a; font-size:11px; }
+    #volumeFormula { margin-top:6px; color:#455a91; font:13px/1.5 Georgia,serif; }
+    #volumeValue { margin-top:6px; color:#243c7c; font-size:24px; font-weight:800; }
+    #volumeUnit { color:#74809a; font-size:12px; font-weight:500; }
+    .area-breakdown { display:grid; gap:5px; margin-top:11px; padding-top:9px; border-top:1px solid #dce5fa; }
+    .area-row { display:flex; justify-content:space-between; gap:8px; color:#66728a; font-size:11px; }
+    .area-row strong { color:#344b83; font-size:12px; }
+    #surfaceFormula { margin-top:8px; color:#69758b; font:11px/1.45 Georgia,serif; }
+    .solid-visual { position:relative; min-height:520px; overflow:hidden; }
+    #solidCanvas { display:block; width:100%; height:100%; min-height:520px; cursor:grab; touch-action:none; }
+    #solidCanvas:active { cursor:grabbing; }
+    .solid-canvas-help {
+      position:absolute; left:12px; top:12px; padding:7px 9px; border:1px solid #e1e6f0;
+      border-radius:8px; color:#778198; background:rgba(255,255,255,.88); font-size:11px; pointer-events:none;
+    }
+    .alternate-panel {
+      display:none; position:relative; min-height:560px; border-radius:13px;
+      background:#f8fafc; overflow:hidden; grid-template-rows:auto minmax(320px,1fr) auto;
+    }
+    .visual-card.mode-alternate .alternate-panel { display:block; }
+    .visual-card.mode-alternate .alternate-panel { display:grid; }
+    #alternateCanvas {
+      position:relative; grid-row:2; inset:auto; width:100%; height:100%;
+      min-height:320px; display:block; touch-action:none; cursor:grab;
+    }
+    #alternateCanvas:active { cursor:grabbing; }
+    .alternate-zoom-controls {
+      position:absolute; right:12px; top:12px; z-index:3;
+      display:flex; gap:6px;
+    }
+    .alternate-zoom-controls button {
+      width:34px; height:34px; border:1px solid #dfe5f1; border-radius:9px;
+      background:rgba(255,255,255,.94); color:#52617b; font-size:18px; font-weight:800;
+      cursor:pointer;
+    }
+    .alternate-zoom-controls button:hover { background:#eef3ff; }
+    .alternate-zoom-controls label { color:#68748b; font-size:11px; font-weight:700; white-space:nowrap; }
+    .alternate-zoom-controls input {
+      width:82px;
+      height:34px; border:1px solid #dfe5f1; border-radius:9px; padding:0 6px;
+      color:#52617b; background:rgba(255,255,255,.94); font-size:11px;
+    }
+    .learning-ui {
+      position:relative; z-index:2; grid-row:1; left:auto; right:auto; top:auto;
+      display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:12px 12px 8px;
+      pointer-events:auto;
+    }
+    .learning-ui button,.learning-ui input,.learning-ui select {
+      pointer-events:auto;
+    }
+    .grade-picker {
+      display:flex; gap:5px; padding:4px; border:1px solid #dde4f1; border-radius:10px; background:rgba(255,255,255,.92);
+    }
+    .grade-picker button {
+      height:30px; border:0; border-radius:7px; padding:0 9px; color:#7b869b; background:transparent; font-size:11px; cursor:pointer;
+    }
+    .grade-picker button.active { color:white; background:#5d78c7; }
+    .math-controls {
+      min-height:48px; margin-left:0; display:flex; flex-wrap:wrap; align-items:center; gap:9px; padding:7px 10px;
+      border:1px solid #dde4f1; border-radius:10px; background:rgba(255,255,255,.92);
+    }
+    .math-controls label { color:#66728a; font-size:12px; font-weight:700; }
+    .math-controls input[type="range"] { width:120px; height:28px; cursor:pointer; touch-action:pan-x; }
+    .math-controls output { min-width:28px; height:24px; display:grid; place-items:center; border-radius:6px; background:#f0f3fa; font-size:10px; }
+    .math-controls select {
+      height:28px; border:1px solid #dde4f1; border-radius:7px; color:#596680; background:white; font-size:11px;
+    }
+    .probability-actions { display:flex; flex-wrap:wrap; gap:7px; width:100%; }
+    .probability-action {
+      min-height:36px; border:1px solid #d5deef; border-radius:9px; padding:0 12px;
+      color:#586b9b; background:white; font-weight:700; cursor:pointer;
+    }
+    .probability-action.primary { color:white; border-color:#536fc0; background:#5d78c7; }
+    .probability-summary {
+      width:100%; padding:8px 10px; border:1px solid #dce5fa; border-radius:9px;
+      color:#586b9b; background:#f5f8ff; font-size:11px; line-height:1.45;
+    }
+    .integral-bound {
+      width:76px; height:30px; border:1px solid #dde4f1; border-radius:7px;
+      padding:0 6px; color:#596680; background:white;
+    }
+    .equation-editor {
+      width:100%; padding:10px; border:1px solid #dde4f1; border-radius:11px; background:rgba(255,255,255,.94);
+    }
+    .equation-row { display:flex; align-items:center; gap:8px; }
+    .equation-row label { color:#52617d; font:italic 700 16px Georgia,serif; }
+    .equation-row input {
+      min-width:0; flex:1; height:40px; padding:0 11px; border:1px solid #dfe5f1;
+      border-radius:8px; color:var(--ink); background:white; font:15px Georgia,serif;
+    }
+    .equation-row input:focus { outline:2px solid rgba(84,116,216,.2); border-color:#7c98ed; }
+    .equation-row button,.equation-example {
+      min-height:36px; border:0; border-radius:8px; padding:0 12px;
+      color:white; background:var(--navy); font-weight:700; cursor:pointer;
+    }
+    .function-formula-list { display:grid; gap:7px; }
+    .function-formula-color { width:12px; height:12px; flex:none; border-radius:50%; }
+    .function-formula-remove {
+      width:34px; min-height:34px; border:1px solid #dfe5f1; border-radius:8px;
+      color:#68748b; background:white; font-size:18px; cursor:pointer;
+    }
+    .function-formula-remove:disabled { opacity:.4; cursor:not-allowed; }
+    .function-formula-actions { display:flex; gap:7px; margin-top:8px; }
+    .function-formula-actions button {
+      min-height:34px; border:1px solid #dfe5f1; border-radius:8px; padding:0 10px;
+      color:#52617d; background:white; font-weight:700; cursor:pointer;
+    }
+    .function-formula-actions #applyFunctionFormula { color:white; background:var(--navy); }
+    .equation-hint { margin-top:7px; color:#7d879a; font-size:11px; }
+    .equation-examples { display:flex; flex-wrap:wrap; gap:6px; margin-top:7px; }
+    .equation-example { min-height:27px; padding:0 9px; color:#596d9f; background:#edf2fc; font:12px Georgia,serif; }
+    .formula-error { min-height:15px; margin-top:5px; color:#b44c62; font-size:11px; }
+    .statistics-layout { display:grid; gap:9px; width:100%; }
+    .statistics-editor,.statistics-result {
+      padding:9px; border:1px solid #dde4f1; border-radius:10px; background:rgba(255,255,255,.94);
+    }
+    .statistics-toolbar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:7px; }
+    .statistics-toolbar p { margin:0; color:#68748b; font-size:11px; }
+    .statistics-toolbar button {
+      min-height:32px; border:1px solid #d5deef; border-radius:8px; padding:0 10px;
+      color:#586b9b; background:white; font-weight:700; cursor:pointer;
+    }
+    .statistics-table-wrap { max-height:130px; overflow:auto; }
+    .statistics-table { width:100%; border-collapse:collapse; font-size:11px; }
+    .statistics-table th,.statistics-table td { padding:4px 6px; border-bottom:1px solid #edf0f5; text-align:left; }
+    .statistics-table th { position:sticky; top:0; color:#68748b; background:#f7f9fd; }
+    .statistics-trial-input {
+      width:100%; min-width:90px; height:30px; border:1px solid #dfe5f1; border-radius:7px;
+      padding:0 7px; color:var(--ink); background:white;
+    }
+    .statistics-remove-row {
+      width:28px; height:28px; border:1px solid #dfe5f1; border-radius:7px;
+      color:#68748b; background:white; cursor:pointer;
+    }
+    .statistics-remove-row:disabled { opacity:.4; cursor:not-allowed; }
+    .statistics-result strong { display:block; margin-bottom:5px; color:#52617d; font-size:12px; }
+    .statistics-result-error { color:#b44c62; font-size:11px; }
+    .visual-card.mode-statistics .alternate-zoom-controls { display:none; }
+    .concept-card {
+      position:relative; z-index:2; grid-row:3; left:auto; bottom:auto; max-width:none; margin:8px 12px 12px;
+      padding:9px 11px; border:1px solid rgba(220,226,238,.95); border-radius:9px;
+      background:rgba(255,255,255,.91); color:#69758b; font-size:11px; line-height:1.45; pointer-events:none;
+    }
+    .visual-footer { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+    .stat { min-height:58px; border-radius:11px; padding:9px 12px; background:#f7f9fd; }
+    .stat-label { color:#929bb0; font-size:11px; }
+    .stat-value { margin-top:5px; font:700 14px Georgia,serif; }
+    .side { display:grid; gap:14px; align-content:start; }
+    .panel { padding:16px; }
+    .panel h2 { margin:0 0 13px; font-size:14px; }
+    .preset-list { display:grid; gap:8px; }
+    .preset {
+      width:100%; height:48px; border:1px solid #e4e8f1; border-radius:11px; display:grid;
+      grid-template-columns:36px 1fr; align-items:center; gap:9px; padding:5px 8px;
+      background:white; color:var(--ink); cursor:pointer; text-align:left;
+    }
+    .preset:hover,.preset.active { border-color:#bac8ee; background:#f6f8ff; }
+    .preset-preview {
+      width:36px; height:36px; border-radius:8px; background:#edf1fc; display:grid;
+      place-items:center; color:#6682d2; font:italic 16px Georgia,serif;
+    }
+    .preset-name { font-size:12px; font-weight:800; }
+    .preset-formula { margin-top:2px; color:#929bad; font:italic 11px Georgia,serif; }
+    .control-row {
+      display:grid; grid-template-columns:70px 1fr 40px; align-items:center; gap:8px;
+      margin:10px 0; font-size:12px;
+    }
+    .control-row output {
+      height:28px; border-radius:7px; display:grid; place-items:center; background:#f2f5fb; font-size:11px;
+    }
+    input[type="range"] { accent-color:var(--blue); width:100%; }
+    .toggle-row { height:38px; display:flex; align-items:center; justify-content:space-between; font-size:12px; }
+    .switch {
+      width:38px; height:22px; border:0; border-radius:999px; padding:3px;
+      background:#d5dbea; cursor:pointer;
+    }
+    .switch::after {
+      content:""; display:block; width:16px; height:16px; border-radius:50%;
+      background:white; box-shadow:0 2px 5px rgba(0,0,0,.14); transition:transform .18s ease;
+    }
+    .switch.on { background:var(--blue); }
+    .switch.on::after { transform:translateX(16px); }
+    .inspector { min-height:120px; }
+    #miniCanvas { width:100%; height:90px; display:block; }
+    .error { color:#b44c62; font-size:11px; min-height:14px; margin-top:5px; }
+    .corner-mascot {
+      position:fixed; left:10px; bottom:10px; z-index:5; width:132px; height:auto;
+      pointer-events:none; user-select:none;
+    }
+
+    @media (max-width:980px) {
+      .shell { grid-template-columns:72px minmax(0,1fr); }
+      aside { padding-inline:10px; }
+      .brand { margin-inline:9px; }
+      .brand span:last-child,.nav-item span:last-child { display:none; }
+      .nav-item { justify-content:center; }
+      .corner-mascot { left:4px; bottom:8px; width:64px; }
+      main { padding-inline:18px; }
+      .workspace { grid-template-columns:1fr; }
+      .side { grid-template-columns:repeat(2,1fr); }
+      .inspector { grid-column:1/-1; }
+    }
+    @media (max-width:640px) {
+      .shell { display:block; }
+      aside { position:relative; height:64px; padding:10px 14px; display:flex; align-items:center; }
+      .brand { margin:0 14px 0 0; }
+      nav { display:flex; }
+      .nav-item { width:44px; }
+      main { padding:14px 10px 24px; }
+      header { height:auto; }
+      .subtitle { display:none; }
+      h1 { font-size:20px; }
+      .workspace { grid-template-columns:1fr; }
+      .visual-card { min-height:510px; grid-template-rows:auto 390px auto; }
+      .visual-card.mode-alternate { min-height:560px; grid-template-rows:minmax(560px,1fr); }
+      .visual-card.mode-solid { min-height:600px; grid-template-rows:minmax(600px,1fr); }
+      .solid-panel { grid-template-columns:1fr; }
+      .solid-visual,#solidCanvas { min-height:360px; }
+      .alternate-panel { min-height:560px; grid-template-rows:auto minmax(300px,1fr) auto; }
+      .math-controls { width:100%; }
+      .math-controls input[type="range"] { width:min(120px,24vw); }
+      .equation-row button { padding:0 9px; }
+      .canvas-wrap { min-height:390px; }
+      .formula-bar { flex-wrap:wrap; }
+      #formulaInput { width:calc(100% - 54px); flex:none; }
+      #applyFormula { width:100%; }
+      .visual-footer { grid-template-columns:1fr; }
+      .stat { min-height:48px; }
+      .side { grid-template-columns:1fr; }
+      .corner-mascot { left:6px; bottom:6px; width:60px; }
+    }
+  </style>
+</head>
+<body>
+  <img class="corner-mascot" src="assets/emoji_chill_pc_0B.png" alt="" aria-hidden="true" draggable="false">
+  <div class="shell">
+    <aside>
+      <div class="brand"><div class="brand-mark">∫</div><span>Mathematica</span></div>
+      <nav>
+        <button class="nav-item active" data-section="volume"><span class="nav-icon">◉</span><span>Tính thể tích</span></button>
+        <button class="nav-item" data-section="functions"><span class="nav-icon">ƒ</span><span>Hàm số</span></button>
+        <button class="nav-item" data-section="statistics"><span class="nav-icon">▤</span><span>Thống kê</span></button>
+        <button class="nav-item" data-section="geometry"><span class="nav-icon">△</span><span>Hình học</span></button>
+        <button class="nav-item" data-section="probability"><span class="nav-icon">∑</span><span>Xác suất</span></button>
+        <button class="nav-item" data-section="integrals"><span class="nav-icon">∫</span><span>Tích phân</span></button>
+      </nav>
+    </aside>
+
+    <main>
+      <header>
+        <div><h1>Tính thể tích khối 3D</h1><div class="subtitle">Nhập kích thước để xem công thức, kết quả và mô hình 3D</div></div>
+        <div class="header-actions">
+          <button class="icon-button" id="pauseButton" title="Tạm dừng xoay" style="display:none">Ⅱ</button>
+          <button class="reset-button" id="resetView">Đặt lại góc nhìn</button>
+        </div>
+      </header>
+
+      <section class="workspace alternate-mode">
+        <div class="card visual-card mode-solid">
+          <div class="formula-bar">
+            <div class="formula-chip">z =</div>
+            <input id="formulaInput" value="sin(sqrt(x*x + y*y))" aria-label="Công thức hàm z">
+            <button id="applyFormula">Vẽ đồ thị</button>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="surfaceCanvas"></canvas>
+            <div class="canvas-badge">Kéo để xoay · Cuộn để zoom</div>
+            <div class="axis-label">x — y — z</div>
+          </div>
+          <div class="alternate-panel">
+            <canvas id="alternateCanvas"></canvas>
+            <div class="alternate-zoom-controls" aria-label="Điều khiển zoom đồ thị">
+              <label for="axisStepInput">Bước/ô</label>
+              <input id="axisStepInput" type="number" min="0.001" max="1000000000" step="any" value="1" aria-label="Nhập bước tọa độ mỗi ô">
+              <button type="button" id="alternateZoomOut" title="Thu nhỏ">−</button>
+              <button type="button" id="alternateZoomIn" title="Phóng to">+</button>
+              <button type="button" id="alternateResetView" title="Đặt lại vùng quan sát">↺</button>
+            </div>
+            <div class="learning-ui" id="learningUi"></div>
+            <div class="concept-card" id="conceptCard"></div>
+          </div>
+          <div class="solid-panel" id="solidPanel">
+            <section class="solid-settings">
+              <h2>Chọn hình và kích thước</h2>
+              <p class="solid-help">Chọn hình khối và nhập số đo. Hình vẽ, công thức và thể tích sẽ cập nhật theo dữ liệu bạn nhập.</p>
+              <label for="solidType">Hình khối</label>
+              <select id="solidType">
+                <option value="rectangle">Lăng trụ đứng đáy chữ nhật</option>
+                <option value="parallelogram">Lăng trụ đứng đáy hình bình hành</option>
+                <option value="rhombus">Lăng trụ đứng đáy hình thoi</option>
+                <option value="triangle">Lăng trụ đứng đáy tam giác</option>
+                <option value="cone">Hình nón</option>
+              </select>
+              <div id="solidDimensions"></div>
+              <button type="button" class="interior-toggle" id="interiorToggle" aria-pressed="false">Hiện phần bên trong</button>
+              <div class="formula-error" id="solidError" aria-live="polite"></div>
+              <div class="volume-result" aria-live="polite">
+                <div class="volume-result-label">Thể tích và diện tích</div>
+                <div id="volumeFormula"></div>
+                <div id="volumeValue">0 <span id="volumeUnit">đv³</span></div>
+                <div class="area-breakdown">
+                  <div class="area-row"><span>Diện tích đáy</span><strong id="baseAreaValue">0 đv²</strong></div>
+                  <div class="area-row"><span>Diện tích xung quanh</span><strong id="lateralAreaValue">0 đv²</strong></div>
+                  <div class="area-row"><span>Tổng diện tích</span><strong id="totalAreaValue">0 đv²</strong></div>
+                </div>
+                <div id="surfaceFormula"></div>
+              </div>
+              <p class="solid-help">Các kích thước dùng cùng một đơn vị; thể tích được tính theo đơn vị khối tương ứng.</p>
+            </section>
+            <section class="solid-visual">
+              <canvas id="solidCanvas" aria-label="Mô hình lăng trụ 3D"></canvas>
+              <div class="solid-canvas-help">Kéo để xoay · bật “Hiện phần bên trong” để xem mặt cắt</div>
+            </section>
+          </div>
+          <div class="visual-footer">
+            <div class="stat"><div class="stat-label">Điểm đang chọn</div><div class="stat-value" id="pointValue">(0.00, 0.00, 0.00)</div></div>
+            <div class="stat"><div class="stat-label">Độ dốc theo x</div><div class="stat-value" id="dxValue">0.00</div></div>
+            <div class="stat"><div class="stat-label">Độ dốc theo y</div><div class="stat-value" id="dyValue">0.00</div></div>
+          </div>
+          <div class="error" id="formulaError"></div>
+        </div>
+
+        <div class="side">
+          <div class="card panel">
+            <h2>Mẫu hàm số</h2>
+            <div class="preset-list">
+              <button class="preset active" data-formula="sin(sqrt(x*x + y*y))">
+                <div class="preset-preview">≈</div><div><div class="preset-name">Sóng tròn</div><div class="preset-formula">sin(r)</div></div>
+              </button>
+              <button class="preset" data-formula="(x*x - y*y)/4">
+                <div class="preset-preview">⌒</div><div><div class="preset-name">Mặt yên ngựa</div><div class="preset-formula">(x² − y²)/4</div></div>
+              </button>
+              <button class="preset" data-formula="exp(-(x*x + y*y)/3)*cos(3*sqrt(x*x + y*y))">
+                <div class="preset-preview">◎</div><div><div class="preset-name">Sóng suy giảm</div><div class="preset-formula">e⁻ʳ² · cos(3r)</div></div>
+              </button>
+              <button class="preset" data-formula="sin(x)*cos(y)">
+                <div class="preset-preview">∿</div><div><div class="preset-name">Mặt lượn sóng</div><div class="preset-formula">sin(x)cos(y)</div></div>
+              </button>
+            </div>
+          </div>
+          <div class="card panel">
+            <h2>Thiết lập</h2>
+            <div class="control-row"><label for="rangeInput">Khoảng</label><input id="rangeInput" type="range" min="2" max="6" step="0.5" value="4"><output id="rangeOutput">4</output></div>
+            <div class="control-row"><label for="densityInput">Chi tiết</label><input id="densityInput" type="range" min="18" max="42" step="4" value="30"><output id="densityOutput">30</output></div>
+            <div class="toggle-row"><span>Hiển thị mặt lưới</span><button class="switch on" id="gridToggle" aria-label="Hiển thị mặt lưới"></button></div>
+            <div class="toggle-row"><span>Xoay tự động</span><button class="switch on" id="spinToggle" aria-label="Xoay tự động"></button></div>
+          </div>
+          <div class="card panel inspector">
+            <h2>Cắt theo trục y = 0</h2>
+            <canvas id="miniCanvas"></canvas>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const surfaceCanvas=document.getElementById("surfaceCanvas");
+    const ctx=surfaceCanvas.getContext("2d");
+    const miniCanvas=document.getElementById("miniCanvas");
+    const miniCtx=miniCanvas.getContext("2d");
+    const formulaInput=document.getElementById("formulaInput");
+    const formulaError=document.getElementById("formulaError");
+    const alternateCanvas=document.getElementById("alternateCanvas");
+    const alternateCtx=alternateCanvas.getContext("2d");
+    let currentSection="volume";
+    let grade="THPT";
+    const functionFormulaColors=["#5d79c9","#e18a63","#42a58a","#aa70bd","#d2a52e","#4f9cc4","#d46f8a","#79879e"];
+    let functionFormulas=[{expression:"x^2",fn:(x)=>x*x,color:functionFormulaColors[0]}];
+    let pinnedFunctionX=null,hoverFunctionX=null,alternatePointerStartX=0,alternatePointerStartY=0,alternatePointerMoved=false;
+    let axisStep=1;
+    let statisticsRows=[{value:"",count:""}];
+    let integralFormula="x^2";
+    let integralFunctionFn=(x)=>x*x;
+    let integralPrimitiveText="x^3/3 + C";
+    let integralA=-2,integralB=2,riemannCount=12,showPrimitive=true;
+    let geometryType="circle";
+    let geometrySize=2;
+    let ballCount=6;
+    let redProbability=.5;
+    let targetRedCount=3;
+    let ballAssignments=[];
+    let trialCount=0,successfulTrials=0,ballAnimationProgress=1,ballAnimationToken=0;
+    let solidType="rectangle";
+    let interiorView=false;
+    const solidDimensions={a:4,b:3,H:5,theta:60,d1:4,d2:3,base:4,baseHeight:3,r:2};
+
+    let range=4,density=30,showGrid=true,autoSpin=true,dragging=false;
+    let lastX=0,lastY=0,yaw=-0.62,pitch=.78,zoom=1;
+    let alternateView={zoom:1,panX:0,panY:0};
+    let alternateDragging=false,alternateLastX=0,alternateLastY=0;
+    let selectedX=0,selectedY=0,formulaFn=null;
+    const solidCanvas=document.getElementById("solidCanvas");
+    const solidCtx=solidCanvas.getContext("2d");
+    let solidDragging=false,solidLastX=0,solidLastY=0;
+
+    function compileFormula(source) {
+      source=source.replaceAll("π","pi").replaceAll("√","sqrt")
+        .replaceAll("−","-").replaceAll("×","*").replaceAll("÷","/")
+        .replaceAll("²","^2").replaceAll("³","^3").replace(/\s/g,"");
+      const tokens=source.match(/[A-Za-z_]+|[0-9]*\.?[0-9]+|[\+\-\*\/\^\(\),]/g);
+      if(!tokens) throw new Error("Công thức không hợp lệ.");
+      const allowed=new Set(["x","y","pi","e","sin","cos","tan","sqrt","abs","exp","log","pow","min","max"]);
+      if(tokens.join("")!==source) throw new Error("Công thức chứa ký tự không hợp lệ.");
+      for(const token of tokens){
+        if(/^[A-Za-z_]+$/.test(token)&&!allowed.has(token)) throw new Error("Ký hiệu không được hỗ trợ: "+token);
+      }
+      if(!/^[0-9A-Za-z_\+\-\*\/\^\(\)\.,]+$/.test(source)) throw new Error("Công thức chứa ký tự không hợp lệ.");
+      const implicitMultiplication=[];
+      const values=new Set(["x","y","pi","e",")"]);
+      const starts=new Set(["x","y","pi","e","(","sin","cos","tan","sqrt","abs","exp","log","pow","min","max"]);
+      for(let i=0;i<tokens.length;i++){
+        const token=tokens[i],previous=tokens[i-1];
+        if(i>0&&(values.has(previous)||/^(?:\d|\.)/.test(previous))&&
+          (starts.has(token)||/^(?:\d|\.)/.test(token))) implicitMultiplication.push("*");
+        implicitMultiplication.push(token);
+      }
+      const js=implicitMultiplication.join("").replace(/\^/g,"**")
+        .replace(/\bpi\b/g,"Math.PI").replace(/\be\b/g,"Math.E")
+        .replace(/\b(sin|cos|tan|sqrt|abs|exp|log|pow|min|max)\b/g,"Math.$1");
+      const fn=new Function("x","y","\"use strict\"; const value=("+js+"); if(!Number.isFinite(value)) throw new Error('Giá trị không xác định'); return value;");
+      const test=fn(.2,-.3);
+      if(!Number.isFinite(test)) throw new Error("Công thức không cho ra số hữu hạn.");
+      return fn;
+    }
+
+    function compileFunctionFormula(source){
+      const expression=source.trim().replace(/^(?:y|f\s*\(\s*x\s*\))\s*=\s*/i,"");
+      if(!expression) throw new Error("Nhập biểu thức, ví dụ x^2 hoặc sin(x).");
+      return compileFormula(expression);
+    }
+
+    function applyFunctionFormula(){
+      const error=document.getElementById("functionFormulaError");
+      try{
+        const inputs=Array.from(document.querySelectorAll(".function-formula-input"));
+        const compiled=inputs.map((input,index)=>{
+          if(!input.value.trim())throw new Error(`Nhập công thức thứ ${index+1} hoặc xóa dòng đó.`);
+          return {expression:input.value.trim(),fn:compileFunctionFormula(input.value),color:functionFormulaColors[index%functionFormulaColors.length]};
+        });
+        if(!compiled.length)throw new Error("Hãy thêm ít nhất một công thức.");
+        functionFormulas=compiled;
+        error.textContent="";
+        drawAlternate();
+      }catch(exception){
+        error.textContent=exception.message;
+      }
+    }
+
+    function applyFormula(source){
+      try{
+        formulaFn=compileFormula(source); formulaError.textContent="";
+        document.querySelectorAll(".preset").forEach(p=>p.classList.toggle("active",p.dataset.formula===source));
+        updateStats(); draw(); drawMini();
+      }catch(error){ formulaError.textContent=error.message; }
+    }
+
+    function resizeCanvas(canvas){
+      const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+      const width=Math.max(1,Math.floor(rect.width*dpr)),height=Math.max(1,Math.floor(rect.height*dpr));
+      if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+      return {width,height,dpr};
+    }
+
+    function rotatePoint(x,y,z){
+      const cy=Math.cos(yaw),sy=Math.sin(yaw);
+      let rx=x*cy-z*sy,rz=x*sy+z*cy;
+      const cp=Math.cos(pitch),sp=Math.sin(pitch);
+      let ry=y*cp-rz*sp; rz=y*sp+rz*cp;
+      return [rx,ry,rz];
+    }
+
+    function project(x,y,z){
+      const size=resizeCanvas(surfaceCanvas),[rx,ry,rz]=rotatePoint(x,y,z);
+      const perspective=520/(520+rz*35);
+      return {x:size.width/2+rx*54*zoom*perspective,y:size.height*.51-ry*54*zoom*perspective,z:rz,size};
+    }
+
+    function safeZ(x,y){
+      try{
+        let z=formulaFn(x,y);
+        if(!Number.isFinite(z)) return null;
+        return Math.max(-3,Math.min(3,z));
+      }catch(_){ return null; }
+    }
+
+    function drawAxes(size){
+      ctx.save();ctx.lineWidth=1.2;ctx.font=`${11*size.dpr}px Georgia`;ctx.textAlign="center";
+      const origin=project(0,0,0),xEnd=project(range,0,0),yEnd=project(0,range,0),zEnd=project(0,0,2.8);
+      ctx.strokeStyle="#dc7b73";ctx.beginPath();ctx.moveTo(origin.x,origin.y);ctx.lineTo(xEnd.x,xEnd.y);ctx.stroke();
+      ctx.strokeStyle="#73a27e";ctx.beginPath();ctx.moveTo(origin.x,origin.y);ctx.lineTo(yEnd.x,yEnd.y);ctx.stroke();
+      ctx.strokeStyle="#6e81ba";ctx.beginPath();ctx.moveTo(origin.x,origin.y);ctx.lineTo(zEnd.x,zEnd.y);ctx.stroke();
+      ctx.fillStyle="#6677a6";ctx.fillText("z",zEnd.x,zEnd.y-8*size.dpr);ctx.restore();
+
+      ctx.save();
+      ctx.font=`${9*size.dpr}px sans-serif`;
+      ctx.textAlign="center";
+      ctx.textBaseline="top";
+      for(let value=-range;value<=range+0.001;value+=range/2){
+        const point=project(value,0,0);
+        ctx.strokeStyle="#dc7b73";ctx.lineWidth=size.dpr*.8;
+        ctx.beginPath();ctx.moveTo(point.x-3*size.dpr,point.y-3*size.dpr);ctx.lineTo(point.x+3*size.dpr,point.y+3*size.dpr);ctx.stroke();
+        ctx.fillStyle="#b96a64";
+        if(Math.abs(value)>0.001)ctx.fillText(Number.isInteger(value)?String(value):value.toFixed(1),point.x,point.y+6*size.dpr);
+      }
+      ctx.textBaseline="middle";
+      ctx.textAlign="left";
+      ctx.font=`${11*size.dpr}px Georgia`;
+      ctx.fillStyle="#b96a64";ctx.fillText("x",xEnd.x+8*size.dpr,xEnd.y+2*size.dpr);
+
+      ctx.textAlign="center";
+      ctx.textBaseline="top";
+      ctx.font=`${9*size.dpr}px sans-serif`;
+      for(let value=-range;value<=range+0.001;value+=range/2){
+        const point=project(0,value,0);
+        ctx.strokeStyle="#73a27e";ctx.lineWidth=size.dpr*.8;
+        ctx.beginPath();ctx.moveTo(point.x-3*size.dpr,point.y-3*size.dpr);ctx.lineTo(point.x+3*size.dpr,point.y+3*size.dpr);ctx.stroke();
+        ctx.fillStyle="#64896d";
+        if(Math.abs(value)>0.001)ctx.fillText(Number.isInteger(value)?String(value):value.toFixed(1),point.x,point.y+6*size.dpr);
+      }
+      ctx.textBaseline="middle";
+      ctx.font=`${11*size.dpr}px Georgia`;
+      ctx.fillStyle="#64896d";ctx.fillText("y",yEnd.x+8*size.dpr,yEnd.y);
+      ctx.restore();
+    }
+
+    function draw(){
+      if(!formulaFn)return;
+      const size=resizeCanvas(surfaceCanvas);
+      ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,size.width,size.height);
+      const quads=[];
+      for(let i=0;i<density-1;i++){
+        for(let j=0;j<density-1;j++){
+          const x1=-range+i*2*range/(density-1),x2=-range+(i+1)*2*range/(density-1);
+          const y1=-range+j*2*range/(density-1),y2=-range+(j+1)*2*range/(density-1);
+          const z11=safeZ(x1,y1),z21=safeZ(x2,y1),z22=safeZ(x2,y2),z12=safeZ(x1,y2);
+          if([z11,z21,z22,z12].some(v=>v===null))continue;
+          const p11=project(x1,y1,z11),p21=project(x2,y1,z21),p22=project(x2,y2,z22),p12=project(x1,y2,z12);
+          quads.push({points:[p11,p21,p22,p12],depth:(p11.z+p21.z+p22.z+p12.z)/4,avgZ:(z11+z21+z22+z12)/4});
+        }
+      }
+      quads.sort((a,b)=>b.depth-a.depth);
+      quads.forEach(q=>{
+        const t=Math.max(0,Math.min(1,(q.avgZ+1.7)/3.4));
+        ctx.beginPath();ctx.moveTo(q.points[0].x,q.points[0].y);
+        q.points.slice(1).forEach(p=>ctx.lineTo(p.x,p.y));ctx.closePath();
+        ctx.fillStyle=`rgba(${Math.round(130+t*50)},${Math.round(155+t*35)},${Math.round(205+t*25)},.72)`;ctx.fill();
+        if(showGrid){ctx.strokeStyle="rgba(81,103,157,.25)";ctx.lineWidth=size.dpr*.55;ctx.stroke();}
+      });
+      drawAxes(size);drawSelection(size);
+    }
+
+    function drawSelection(size){
+      const z=safeZ(selectedX,selectedY);if(z===null)return;
+      const p=project(selectedX,selectedY,z);
+      ctx.save();ctx.fillStyle="#ef8d58";ctx.strokeStyle="rgba(239,141,88,.28)";
+      ctx.lineWidth=size.dpr*7;ctx.beginPath();ctx.arc(p.x,p.y,5*size.dpr,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
+    }
+
+    function drawMini(){
+      if(!formulaFn)return;
+      const size=resizeCanvas(miniCanvas),w=size.width,h=size.height,pad=18*size.dpr;
+      miniCtx.setTransform(1,0,0,1,0,0);miniCtx.clearRect(0,0,w,h);
+      miniCtx.strokeStyle="#e7ebf3";miniCtx.lineWidth=size.dpr;
+      miniCtx.beginPath();miniCtx.moveTo(pad,h/2);miniCtx.lineTo(w-pad,h/2);miniCtx.stroke();
+      let values=[];
+      for(let i=0;i<100;i++){
+        const x=-range+i*2*range/99,y=safeZ(x,0);if(y!==null)values.push({x,y});
+      }
+      miniCtx.strokeStyle="#6681cf";miniCtx.lineWidth=2*size.dpr;miniCtx.beginPath();
+      values.forEach((v,i)=>{
+        const px=pad+(v.x+range)/(2*range)*(w-2*pad),py=h/2-v.y*(h*.18);
+        i?miniCtx.lineTo(px,py):miniCtx.moveTo(px,py);
+      });miniCtx.stroke();
+      miniCtx.fillStyle="#a0a8ba";miniCtx.font=`${10*size.dpr}px sans-serif`;
+      miniCtx.fillText("−"+range,pad,h-6*size.dpr);miniCtx.textAlign="right";miniCtx.fillText(range,w-pad,h-6*size.dpr);
+    }
+
+    function updateStats(){
+      if(!formulaFn)return;
+      const z=safeZ(selectedX,selectedY);if(z===null)return;
+      const h=.01;
+      const dx=(safeZ(selectedX+h,selectedY)-safeZ(selectedX-h,selectedY))/(2*h);
+      const dy=(safeZ(selectedX,selectedY+h)-safeZ(selectedX,selectedY-h))/(2*h);
+      document.getElementById("pointValue").textContent=`(${selectedX.toFixed(2)}, ${selectedY.toFixed(2)}, ${z.toFixed(2)})`;
+      document.getElementById("dxValue").textContent=Number.isFinite(dx)?dx.toFixed(2):"—";
+      document.getElementById("dyValue").textContent=Number.isFinite(dy)?dy.toFixed(2):"—";
+    }
+
+    surfaceCanvas.addEventListener("pointerdown",e=>{
+      dragging=true;lastX=e.clientX;lastY=e.clientY;surfaceCanvas.setPointerCapture(e.pointerId);
+    });
+    surfaceCanvas.addEventListener("pointermove",e=>{
+      if(dragging){
+        yaw+=(e.clientX-lastX)*.008;
+        pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-lastY)*.008));
+        lastX=e.clientX;lastY=e.clientY;
+      }else{
+        const rect=surfaceCanvas.getBoundingClientRect();
+        selectedX=((e.clientX-rect.left)/rect.width-.5)*range*2;
+        selectedY=((.5-(e.clientY-rect.top)/rect.height))*range*2;
+        selectedX=Math.max(-range,Math.min(range,selectedX));
+        selectedY=Math.max(-range,Math.min(range,selectedY));updateStats();
+      }draw();
+    });
+    surfaceCanvas.addEventListener("pointerup",()=>dragging=false);
+    surfaceCanvas.addEventListener("pointerleave",()=>dragging=false);
+    surfaceCanvas.addEventListener("wheel",e=>{
+      e.preventDefault();zoom=Math.max(.55,Math.min(1.8,zoom-e.deltaY*.001));draw();
+    },{passive:false});
+
+    function solidFieldDefinitions(){
+      const definitions={
+        rectangle:[
+          {key:"a",label:"Cạnh đáy a"},
+          {key:"b",label:"Cạnh đáy b"},
+          {key:"H",label:"Chiều cao lăng trụ H"}
+        ],
+        parallelogram:[
+          {key:"a",label:"Cạnh đáy a"},
+          {key:"b",label:"Cạnh bên b"},
+          {key:"theta",label:"Góc giữa hai cạnh θ (°)"},
+          {key:"H",label:"Chiều cao lăng trụ H"}
+        ],
+        rhombus:[
+          {key:"d1",label:"Đường chéo d₁"},
+          {key:"d2",label:"Đường chéo d₂"},
+          {key:"H",label:"Chiều cao lăng trụ H"}
+        ],
+        triangle:[
+          {key:"base",label:"Đáy tam giác a"},
+          {key:"baseHeight",label:"Chiều cao tam giác h"},
+          {key:"H",label:"Chiều cao lăng trụ H"}
+        ],
+        cone:[
+          {key:"r",label:"Bán kính đáy r"},
+          {key:"H",label:"Chiều cao hình nón H"}
+        ]
+      };
+      return definitions[solidType];
+    }
+
+    function renderSolidInputs(){
+      const container=document.getElementById("solidDimensions");
+      container.innerHTML=solidFieldDefinitions().map(field=>`
+        <label for="solid-dim-${field.key}">${field.label}</label>
+        <input class="dimension-input" id="solid-dim-${field.key}" type="number" min="${field.key==="theta"?1:.1}" max="${field.key==="theta"?179:1000}" step="${field.key==="theta"?1:.1}" value="${solidDimensions[field.key]}">
+      `).join("");
+      container.querySelectorAll(".dimension-input").forEach(input=>{
+        input.addEventListener("input",()=>{
+          const value=Number(input.value);
+          const isAngle=input.id==="solid-dim-theta";
+          if(!input.value||!Number.isFinite(value)||value<Number(input.min)||value>Number(input.max)){
+            document.getElementById("solidError").textContent=isAngle
+              ?"Góc cần nằm trong khoảng 1° đến 179°."
+              :"Nhập số đo lớn hơn 0.";
+            document.getElementById("volumeValue").firstChild.textContent="— ";
+            document.getElementById("baseAreaValue").textContent="—";
+            document.getElementById("lateralAreaValue").textContent="—";
+            document.getElementById("totalAreaValue").textContent="—";
+            document.getElementById("surfaceFormula").textContent="";
+            return;
+          }
+          const key=input.id.replace("solid-dim-","");
+          solidDimensions[key]=value;
+          document.getElementById("solidError").textContent="";
+          updateSolidResult();
+          drawSolid();
+        });
+      });
+    }
+
+    function getSolidGeometry(){
+      const d=solidDimensions,H=d.H;
+      if(solidType==="cone"){
+        const area=Math.PI*d.r*d.r;
+        const slant=Math.hypot(d.r,H);
+        const lateralArea=Math.PI*d.r*slant;
+        const points=Array.from({length:48},(_,i)=>{
+          const angle=2*Math.PI*i/48;
+          return [d.r*Math.cos(angle),d.r*Math.sin(angle)];
+        });
+        return {name:"Hình nón",kind:"cone",area,lateralArea,slant,volumeFactor:1/3,formula:`Sđáy = πr² = ${area.toFixed(2)}; V = ⅓ × Sđáy × H`,points};
+      }
+      if(solidType==="rectangle"){
+        const a=d.a,b=d.b;
+        return {name:"Lăng trụ đứng đáy hình chữ nhật",kind:"prism",area:a*b,perimeter:2*(a+b),volumeFactor:1,formula:`Sđáy = a × b = ${(a*b).toFixed(2)}; V = Sđáy × H`,points:[[-a/2,-b/2],[a/2,-b/2],[a/2,b/2],[-a/2,b/2]]};
+      }
+      if(solidType==="parallelogram"){
+        const a=d.a,b=d.b,angle=d.theta*Math.PI/180;
+        const area=a*b*Math.sin(angle);
+        const dx=b*Math.cos(angle),dy=b*Math.sin(angle);
+        return {name:"Lăng trụ đứng đáy hình bình hành",kind:"prism",area,perimeter:2*(a+b),volumeFactor:1,formula:`Sđáy = a × b × sin(θ) = ${area.toFixed(2)}; V = Sđáy × H`,points:[[0,0],[a,0],[a+dx,dy],[dx,dy]]};
+      }
+      if(solidType==="rhombus"){
+        const d1=d.d1,d2=d.d2,area=d1*d2/2;
+        const side=Math.hypot(d1/2,d2/2);
+        return {name:"Lăng trụ đứng đáy hình thoi",kind:"prism",area,perimeter:4*side,volumeFactor:1,formula:`Sđáy = d₁ × d₂ ÷ 2 = ${area.toFixed(2)}; V = Sđáy × H`,points:[[0,d1/2],[d2/2,0],[0,-d1/2],[-d2/2,0]]};
+      }
+      const base=d.base,height=d.baseHeight,area=base*height/2;
+      const side=Math.hypot(base/2,height);
+      return {name:"Lăng trụ đứng đáy tam giác",kind:"prism",area,perimeter:base+2*side,volumeFactor:1,formula:`Sđáy = a × h ÷ 2 = ${area.toFixed(2)}; V = Sđáy × H`,points:[[-base/2,-height/3],[base/2,-height/3],[0,2*height/3]]};
+    }
+
+    function updateSolidResult(){
+      const geometry=getSolidGeometry(),volume=geometry.area*solidDimensions.H*geometry.volumeFactor;
+      const lateralArea=geometry.kind==="cone"
+        ?geometry.lateralArea
+        :geometry.perimeter*solidDimensions.H;
+      const totalArea=geometry.kind==="cone"
+        ?geometry.area+lateralArea
+        :2*geometry.area+lateralArea;
+      const calculation=geometry.kind==="cone"
+        ?`⅓ × ${geometry.area.toFixed(2)} × ${solidDimensions.H} = ${volume.toFixed(2)}`
+        :`${geometry.area.toFixed(2)} × ${solidDimensions.H} = ${volume.toFixed(2)}`;
+      document.getElementById("volumeFormula").textContent=`${geometry.formula} = ${calculation}`;
+      document.getElementById("volumeValue").firstChild.textContent=`${volume.toFixed(2)} `;
+      document.getElementById("baseAreaValue").textContent=`${geometry.area.toFixed(2)} đv²`;
+      document.getElementById("lateralAreaValue").textContent=`${lateralArea.toFixed(2)} đv²`;
+      document.getElementById("totalAreaValue").textContent=`${totalArea.toFixed(2)} đv²`;
+      document.getElementById("surfaceFormula").textContent=geometry.kind==="cone"
+        ?`l = √(r² + H²) = ${geometry.slant.toFixed(2)}; Sxq = πrl = ${lateralArea.toFixed(2)}; Stp = Sđáy + Sxq = ${totalArea.toFixed(2)}`
+        :`Sxq = Pđáy × H = ${geometry.perimeter.toFixed(2)} × ${solidDimensions.H} = ${lateralArea.toFixed(2)}; Stp = 2Sđáy + Sxq = ${totalArea.toFixed(2)}`;
+    }
+
+    function drawSolid(){
+      const size=resizeCanvas(solidCanvas),w=size.width,h=size.height;
+      solidCtx.setTransform(1,0,0,1,0,0);
+      solidCtx.clearRect(0,0,w,h);
+      const geometry=getSolidGeometry(),H=solidDimensions.H;
+      solidCanvas.setAttribute("aria-label",geometry.name+" với các đỉnh được gắn nhãn");
+      const points=geometry.points;
+      const centerX=points.reduce((sum,p)=>sum+p[0],0)/points.length;
+      const centerY=points.reduce((sum,p)=>sum+p[1],0)/points.length;
+      const base=points.map(p=>[p[0]-centerX,p[1]-centerY]);
+      const spanX=Math.max(...base.map(p=>p[0]))-Math.min(...base.map(p=>p[0]));
+      const spanY=Math.max(...base.map(p=>p[1]))-Math.min(...base.map(p=>p[1]));
+      const maxExtent=Math.max(spanX+spanY,H,1);
+      const scale=Math.min(w/(maxExtent*1.65),h/(maxExtent*1.55));
+      const projectPoint=(x,y,z)=>{
+        const [rx,ry,rz]=rotatePoint(x,y,z);
+        return {x:w/2+rx*scale,y:h*.56-ry*scale,depth:rz};
+      };
+      const strokeFace=(face,fill,alpha)=>{
+        solidCtx.beginPath();solidCtx.moveTo(face.points[0].x,face.points[0].y);
+        face.points.slice(1).forEach(p=>solidCtx.lineTo(p.x,p.y));
+        solidCtx.closePath();solidCtx.fillStyle=fill;solidCtx.globalAlpha=alpha;solidCtx.fill();
+        solidCtx.globalAlpha=1;solidCtx.strokeStyle="#526995";solidCtx.lineWidth=1.5*size.dpr;
+        solidCtx.setLineDash(face.cut?[5*size.dpr,4*size.dpr]:[]);
+        solidCtx.stroke();solidCtx.setLineDash([]);
+      };
+      const markPoint=(point,label,offsetY,offsetX=0)=>{
+        solidCtx.beginPath();solidCtx.arc(point.x,point.y,3.8*size.dpr,0,Math.PI*2);
+        solidCtx.fillStyle="#fff";solidCtx.fill();solidCtx.strokeStyle="#405b9b";
+        solidCtx.lineWidth=1.5*size.dpr;solidCtx.stroke();
+        solidCtx.fillStyle="#24385f";solidCtx.font=`700 ${12*size.dpr}px "Segoe UI",Arial,sans-serif`;
+        solidCtx.textAlign=offsetX>0?"left":offsetX<0?"right":"center";
+        solidCtx.fillText(label,point.x+offsetX*size.dpr,point.y+offsetY*size.dpr);
+      };
+
+      if(geometry.kind==="cone"){
+        const ring=base.map(p=>projectPoint(p[0],p[1],0));
+        const apex=projectPoint(0,0,H);
+        const faces=ring.map((point,index)=>({
+          points:[point,ring[(index+1)%ring.length],apex],
+          depth:(point.depth+ring[(index+1)%ring.length].depth+apex.depth)/3,
+          fill:index%2?"#8298d1":"#a2b3df"
+        })).sort((a,b)=>b.depth-a.depth);
+        faces.forEach(face=>{
+          if(interiorView&&face.depth<0)return;
+          strokeFace(face,face.fill,interiorView ? 0.36 : 1);
+        });
+        const baseFace={points:ring};
+        strokeFace(baseFace,"#d4def2",interiorView ? 0.16 : 0.86);
+        solidCtx.beginPath();solidCtx.moveTo(ring[0].x,ring[0].y);
+        ring.slice(1).forEach(point=>solidCtx.lineTo(point.x,point.y));
+        solidCtx.closePath();solidCtx.strokeStyle="#526995";solidCtx.lineWidth=1.5*size.dpr;solidCtx.stroke();
+        if(interiorView){
+          const center=projectPoint(0,0,0),radiusPoint=ring[0];
+          solidCtx.beginPath();solidCtx.moveTo(center.x,center.y);solidCtx.lineTo(apex.x,apex.y);
+          solidCtx.moveTo(center.x,center.y);solidCtx.lineTo(radiusPoint.x,radiusPoint.y);
+          solidCtx.strokeStyle="#e18a63";solidCtx.lineWidth=2*size.dpr;
+          solidCtx.setLineDash([5*size.dpr,4*size.dpr]);solidCtx.stroke();solidCtx.setLineDash([]);
+        }
+        [[0,"A",0,9],[12,"B",-9,0],[24,"C",0,-9],[36,"D",14,0]]
+          .forEach(([index,label,dy,dx])=>markPoint(ring[index],label,dy,dx));
+        markPoint(apex,"S",-10);
+      }else{
+        const bottom=base.map(p=>projectPoint(p[0],p[1],0));
+        const top=base.map(p=>projectPoint(p[0],p[1],H));
+        const faces=[
+          {points:bottom,fill:"#d8e0f0",type:"base"},
+          {points:top,fill:"#8099dd",type:"top"},
+          ...base.map((_,i)=>({points:[bottom[i],bottom[(i+1)%base.length],top[(i+1)%base.length],top[i]],fill:i%2?"#7189cc":"#91a7df",type:"side"}))
+        ];
+        const sideDepths=faces.filter(face=>face.type==="side").map(face=>
+          face.points.reduce((sum,p)=>sum+p.depth,0)/face.points.length
+        );
+        const nearestSideDepth=Math.min(...sideDepths);
+        faces.sort((a,b)=>{
+          const depth=face=>face.points.reduce((sum,p)=>sum+p.depth,0)/face.points.length;
+          return depth(b)-depth(a);
+        });
+        faces.forEach(face=>{
+          const depth=face.points.reduce((sum,p)=>sum+p.depth,0)/face.points.length;
+          face.cut=interiorView&&face.type==="side"&&depth===nearestSideDepth;
+          if(face.cut){
+            solidCtx.beginPath();solidCtx.moveTo(face.points[0].x,face.points[0].y);
+            face.points.slice(1).forEach(p=>solidCtx.lineTo(p.x,p.y));solidCtx.closePath();
+            solidCtx.strokeStyle="#526995";solidCtx.lineWidth=1.5*size.dpr;
+            solidCtx.setLineDash([5*size.dpr,4*size.dpr]);solidCtx.stroke();solidCtx.setLineDash([]);
+            return;
+          }
+          strokeFace(face,face.fill,interiorView ? 0.32 : 1);
+        });
+        if(interiorView){
+          const insideBottom=projectPoint(0,0,0),insideTop=projectPoint(0,0,H);
+          solidCtx.beginPath();solidCtx.moveTo(insideBottom.x,insideBottom.y);solidCtx.lineTo(insideTop.x,insideTop.y);
+          solidCtx.strokeStyle="#e18a63";solidCtx.lineWidth=2*size.dpr;
+          solidCtx.setLineDash([5*size.dpr,4*size.dpr]);solidCtx.stroke();solidCtx.setLineDash([]);
+        }
+        const labels=["A","B","C","D"];
+        bottom.forEach((point,index)=>markPoint(point,labels[index],14,index%2?8:-8));
+        top.forEach((point,index)=>markPoint(point,labels[index]+"′",-9,index%2?-8:8));
+      }
+
+      solidCtx.fillStyle="#26385f";
+      solidCtx.font=`700 ${14*size.dpr}px "Segoe UI",Arial,sans-serif`;
+      solidCtx.textAlign="center";
+      solidCtx.fillText(geometry.name,w/2,52*size.dpr);
+      solidCtx.fillStyle="#64718a";
+      solidCtx.font=`${12*size.dpr}px "Segoe UI",Arial,sans-serif`;
+      solidCtx.fillText(`${geometry.kind==="cone"?"Chiều cao hình nón":"Chiều cao lăng trụ"} H = ${H}`,w/2,h-22*size.dpr);
+    }
+
+    function setupSolidUi(){
+      const select=document.getElementById("solidType");
+      select.value=solidType;
+      select.onchange=event=>{
+        solidType=event.target.value;
+        renderSolidInputs();updateSolidResult();drawSolid();
+      };
+      const interiorButton=document.getElementById("interiorToggle");
+      interiorButton.classList.toggle("active",interiorView);
+      interiorButton.setAttribute("aria-pressed",String(interiorView));
+      interiorButton.textContent=interiorView?"Trở về hình kín":"Hiện phần bên trong";
+      interiorButton.onclick=()=>{
+        interiorView=!interiorView;
+        interiorButton.classList.toggle("active",interiorView);
+        interiorButton.setAttribute("aria-pressed",String(interiorView));
+        interiorButton.textContent=interiorView?"Trở về hình kín":"Hiện phần bên trong";
+        drawSolid();
+      };
+      renderSolidInputs();updateSolidResult();drawSolid();
+    }
+
+    solidCanvas.addEventListener("pointerdown",event=>{
+      solidDragging=true;solidLastX=event.clientX;solidLastY=event.clientY;
+      solidCanvas.setPointerCapture(event.pointerId);
+    });
+    solidCanvas.addEventListener("pointermove",event=>{
+      if(!solidDragging)return;
+      yaw+=(event.clientX-solidLastX)*.008;
+      pitch=Math.max(-1.2,Math.min(1.2,pitch+(event.clientY-solidLastY)*.008));
+      solidLastX=event.clientX;solidLastY=event.clientY;drawSolid();
+    });
+    solidCanvas.addEventListener("pointerup",()=>solidDragging=false);
+    solidCanvas.addEventListener("pointercancel",()=>solidDragging=false);
+
+    function drawAlternate(){
+      if(currentSection==="volume") return;
+      const size=resizeCanvas(alternateCanvas);
+      const w=size.width,h=size.height,pad=44*size.dpr;
+      alternateCtx.setTransform(1,0,0,1,0,0);
+      alternateCtx.clearRect(0,0,w,h);
+      alternateCtx.textAlign="center";
+
+      if(currentSection==="functions"){
+        const cx=w/2,cy=h/2,scale=Math.min(w,h)/13*alternateView.zoom/axisStep;
+        const panX=alternateView.panX,panY=alternateView.panY;
+        const visibleX=6.5*axisStep/alternateView.zoom,visibleY=5.5*axisStep/alternateView.zoom;
+        const xAxis=cx-panX*scale,yAxis=cy+panY*scale;
+        const formatAxisValue=value=>Number(value.toPrecision(10)).toString();
+        alternateCtx.strokeStyle="#e1e6f0";alternateCtx.lineWidth=size.dpr;
+        alternateCtx.beginPath();
+        for(let tick=Math.ceil((panX-visibleX)/axisStep);tick<=Math.floor((panX+visibleX)/axisStep);tick++){
+          const x=tick*axisStep;
+          const px=cx+(x-panX)*scale;
+          alternateCtx.moveTo(px,pad);alternateCtx.lineTo(px,h-pad);
+        }
+        for(let tick=Math.ceil((panY-visibleY)/axisStep);tick<=Math.floor((panY+visibleY)/axisStep);tick++){
+          const y=tick*axisStep;
+          const py=cy-(y-panY)*scale;
+          alternateCtx.moveTo(pad,py);alternateCtx.lineTo(w-pad,py);
+        }
+        alternateCtx.stroke();
+        alternateCtx.strokeStyle="#b7c1d3";alternateCtx.beginPath();
+        alternateCtx.moveTo(pad,yAxis);alternateCtx.lineTo(w-pad,yAxis);alternateCtx.moveTo(xAxis,pad);alternateCtx.lineTo(xAxis,h-pad);alternateCtx.stroke();
+
+        alternateCtx.strokeStyle="#8795af";alternateCtx.fillStyle="#7c879c";
+        alternateCtx.lineWidth=size.dpr;alternateCtx.font=`${9*size.dpr}px sans-serif`;
+        alternateCtx.textAlign="center";alternateCtx.textBaseline="top";
+        for(let tick=Math.ceil((panX-visibleX)/axisStep);tick<=Math.floor((panX+visibleX)/axisStep);tick++){
+          const x=tick*axisStep;
+          const px=cx+(x-panX)*scale;
+          alternateCtx.beginPath();alternateCtx.moveTo(px,yAxis-4*size.dpr);alternateCtx.lineTo(px,yAxis+4*size.dpr);alternateCtx.stroke();
+          if(x!==0)alternateCtx.fillText(formatAxisValue(x),px,yAxis+7*size.dpr);
+        }
+        alternateCtx.textAlign="right";alternateCtx.textBaseline="middle";
+        for(let tick=Math.ceil((panY-visibleY)/axisStep);tick<=Math.floor((panY+visibleY)/axisStep);tick++){
+          const y=tick*axisStep;
+          const py=cy-(y-panY)*scale;
+          alternateCtx.beginPath();alternateCtx.moveTo(xAxis-4*size.dpr,py);alternateCtx.lineTo(xAxis+4*size.dpr,py);alternateCtx.stroke();
+          if(y!==0)alternateCtx.fillText(formatAxisValue(y),xAxis-7*size.dpr,py);
+        }
+        functionFormulas.forEach(formula=>{
+          alternateCtx.strokeStyle=formula.color;alternateCtx.lineWidth=3*size.dpr;alternateCtx.beginPath();
+          let started=false;
+          for(let i=0;i<=500;i++){
+            const x=panX-visibleX+i*(visibleX*2)/500;
+            let y;
+            try{y=formula.fn(x,0);}catch(_){y=null;}
+            if(!Number.isFinite(y)){started=false;continue;}
+            const px=cx+(x-panX)*scale,py=cy-(y-panY)*scale;
+            if(py<pad||py>h-pad){started=false;continue;}
+            started?alternateCtx.lineTo(px,py):alternateCtx.moveTo(px,py);started=true;
+          }
+          alternateCtx.stroke();
+          const formatCoordinate=value=>Number(value.toFixed(2)).toString();
+          const drawCoordinateMarker=(x,y)=>{
+            const px=cx+(x-panX)*scale,py=cy-(y-panY)*scale;
+            if(py<pad||py>h-pad)return;
+            alternateCtx.beginPath();alternateCtx.arc(px,py,4*size.dpr,0,Math.PI*2);
+            alternateCtx.fillStyle=formula.color;alternateCtx.fill();
+            alternateCtx.strokeStyle="#fff";alternateCtx.lineWidth=1.5*size.dpr;alternateCtx.stroke();
+            const label=`(${formatCoordinate(x)}, ${formatCoordinate(y)})`;
+            alternateCtx.font=`${10*size.dpr}px sans-serif`;
+            const labelWidth=alternateCtx.measureText(label).width;
+            let labelX=px+6*size.dpr,labelY=py-7*size.dpr;
+            if(labelX+labelWidth>w-pad)labelX=px-labelWidth-6*size.dpr;
+            if(labelY<pad+10*size.dpr)labelY=py+13*size.dpr;
+            alternateCtx.fillStyle="rgba(255,255,255,.88)";
+            alternateCtx.fillRect(labelX-2*size.dpr,labelY-9*size.dpr,labelWidth+4*size.dpr,12*size.dpr);
+            alternateCtx.fillStyle=formula.color;
+            alternateCtx.textAlign="left";alternateCtx.textBaseline="middle";
+            alternateCtx.fillText(label,labelX,labelY-3*size.dpr);
+          };
+          const keyPoints=findFunctionKeyPoints(formula,panX-visibleX,panX+visibleX,500);
+          const labelEveryTicks=Math.max(1,Math.ceil(28/(axisStep*scale)));
+          const labelOriginTick=Math.round(panX/axisStep);
+          for(let tick=Math.ceil((panX-visibleX)/axisStep);tick<=Math.floor((panX+visibleX)/axisStep);tick++){
+            const x=tick*axisStep;
+            let y=null;
+            try{y=formula.fn(x,0);}catch(_){}
+            if(!Number.isFinite(y))continue;
+            const px=cx+(x-panX)*scale,py=cy-(y-panY)*scale;
+            if(py<pad||py>h-pad)continue;
+            alternateCtx.beginPath();alternateCtx.arc(px,py,2.2*size.dpr,0,Math.PI*2);
+            alternateCtx.fillStyle=formula.color;alternateCtx.fill();
+            const isKeyPoint=keyPoints.some(point=>Math.abs(point.x-x)<.01&&Math.abs(point.y-y)<.01);
+            if(!isKeyPoint&&Math.abs((tick-labelOriginTick)%labelEveryTicks)<.001)drawCoordinateMarker(x,y);
+          }
+          keyPoints.forEach(point=>drawCoordinateMarker(point.x,point.y));
+          [pinnedFunctionX,hoverFunctionX].filter((x,index,values)=>x!==null&&values.indexOf(x)===index).forEach(x=>{
+            if(x<panX-visibleX||x>panX+visibleX)return;
+            let y=null;
+            try{y=formula.fn(x,0);}catch(_){}
+            const isAlreadyMarked=keyPoints.some(point=>Math.abs(point.x-x)<.01&&Math.abs(point.y-y)<.01);
+            if(Number.isFinite(y)&&!isAlreadyMarked)drawCoordinateMarker(x,y);
+          });
+        });
+        alternateCtx.fillStyle="#6f7890";alternateCtx.font=`${11*size.dpr}px sans-serif`;
+        alternateCtx.textAlign="left";alternateCtx.fillText("x",w-pad-12*size.dpr,yAxis-8*size.dpr);
+        alternateCtx.textAlign="left";alternateCtx.fillText("y",xAxis+12*size.dpr,pad+14*size.dpr);
+      }else if(currentSection==="geometry"){
+        const cx=w/2,cy=h/2,r=Math.min(w,h)*(0.105+geometrySize*.018);
+        alternateCtx.lineWidth=3*size.dpr;
+        if(geometryType==="circle"){
+          alternateCtx.strokeStyle="#667fbe";alternateCtx.fillStyle="rgba(102,127,190,.10)";
+          alternateCtx.beginPath();alternateCtx.arc(cx,cy,r,0,Math.PI*2);alternateCtx.fill();alternateCtx.stroke();
+          alternateCtx.strokeStyle="#e18a63";alternateCtx.beginPath();alternateCtx.moveTo(cx,cy);alternateCtx.lineTo(cx+r,cy);alternateCtx.stroke();
+          alternateCtx.fillStyle="#667fbe";alternateCtx.font=`700 ${12*size.dpr}px sans-serif`;
+          alternateCtx.fillText("r = "+geometrySize.toFixed(1),cx+r/2,cy-8*size.dpr);
+          alternateCtx.fillText("Chu vi: "+(2*Math.PI*geometrySize).toFixed(2)+" · Diện tích: "+(Math.PI*geometrySize*geometrySize).toFixed(2),cx,cy+r+28*size.dpr);
+        }else if(geometryType==="triangle"){
+          const base=r*1.8,height=r*1.55;
+          alternateCtx.strokeStyle="#667fbe";alternateCtx.fillStyle="rgba(102,127,190,.10)";
+          alternateCtx.beginPath();alternateCtx.moveTo(cx-base/2,cy+height/2);alternateCtx.lineTo(cx+base/2,cy+height/2);alternateCtx.lineTo(cx,cy-height/2);alternateCtx.closePath();alternateCtx.fill();alternateCtx.stroke();
+          alternateCtx.setLineDash([5*size.dpr,4*size.dpr]);alternateCtx.strokeStyle="#e18a63";
+          alternateCtx.beginPath();alternateCtx.moveTo(cx,cy-height/2);alternateCtx.lineTo(cx,cy+height/2);alternateCtx.stroke();alternateCtx.setLineDash([]);
+          const area=base*height/2/ (r*r/4);alternateCtx.fillStyle="#667fbe";alternateCtx.font=`700 ${12*size.dpr}px sans-serif`;
+          alternateCtx.fillText("Diện tích theo đơn vị: "+(base*height/2/(r*r/4)).toFixed(2),cx,cy+r+38*size.dpr);
+        }else{
+          const scale=Math.min(w,h)/8;
+          alternateCtx.strokeStyle="#bcc6d8";alternateCtx.lineWidth=size.dpr;
+          alternateCtx.beginPath();alternateCtx.moveTo(pad,h-pad);alternateCtx.lineTo(w-pad,h-pad);alternateCtx.moveTo(pad,h-pad);alternateCtx.lineTo(pad,pad);alternateCtx.stroke();
+          alternateCtx.strokeStyle="#667fbe";alternateCtx.lineWidth=3*size.dpr;
+          alternateCtx.beginPath();alternateCtx.moveTo(cx-geometrySize*scale,cy+geometrySize*scale*.4);
+          alternateCtx.lineTo(cx+geometrySize*scale,cy-geometrySize*scale*.4);alternateCtx.stroke();
+          alternateCtx.fillStyle="#667fbe";alternateCtx.beginPath();alternateCtx.arc(cx-geometrySize*scale,cy+geometrySize*scale*.4,5*size.dpr,0,Math.PI*2);alternateCtx.fill();
+          alternateCtx.beginPath();alternateCtx.arc(cx+geometrySize*scale,cy-geometrySize*scale*.4,5*size.dpr,0,Math.PI*2);alternateCtx.fill();
+          alternateCtx.fillStyle="#667fbe";alternateCtx.font=`700 ${12*size.dpr}px sans-serif`;
+          alternateCtx.fillText("Đường thẳng AB",cx,cy+r+28*size.dpr);
+        }
+      }else if(currentSection==="statistics"){
+        drawStatistics(size);
+      }else if(currentSection==="integrals"){
+        drawIntegral(size);
+      }else{
+        drawBallExperiment(size);
+      }
+    }
+
+    function evaluateIntegralFunction(x){
+      try{
+        const value=integralFunctionFn(x,0);
+        return Number.isFinite(value)?value:null;
+      }catch(_){return null;}
+    }
+
+    function simpsonIntegral(from,to,steps=120){
+      if(from===to)return 0;
+      if(steps%2)steps++;
+      const step=(to-from)/steps;
+      let first=evaluateIntegralFunction(from),last=evaluateIntegralFunction(to);
+      if(first===null||last===null)return null;
+      let sum=first+last;
+      for(let i=1;i<steps;i++){
+        const value=evaluateIntegralFunction(from+i*step);
+        if(value===null)return null;
+        sum+=(i%2?4:2)*value;
+      }
+      return sum*step/3;
+    }
+
+    function riemannIntegral(from,to,count){
+      const step=(to-from)/count;
+      let sum=0;
+      for(let i=0;i<count;i++){
+        const value=evaluateIntegralFunction(from+(i+.5)*step);
+        if(value===null)return null;
+        sum+=value*step;
+      }
+      return sum;
+    }
+
+    function primitiveDescription(source){
+      const expression=source.trim()
+        .replace(/^(?:y|f\s*\(\s*x\s*\))\s*=\s*/i,"")
+        .replace(/\s/g,"").replaceAll("²","^2").replaceAll("³","^3");
+      const known={
+        "x^2":"x³/3 + C",
+        "x**2":"x³/3 + C",
+        "sin(x)":"−cos(x) + C",
+        "cos(x)":"sin(x) + C",
+        "2x+1":"x² + x + C",
+        "x":"x²/2 + C"
+      };
+      return known[expression]||"F(x) ≈ ∫₀ˣ f(t)dt + C (xấp xỉ số)";
+    }
+
+    function updateIntegralReadout(){
+      const integral=simpsonIntegral(integralA,integralB);
+      const fa=simpsonIntegral(0,integralA),fb=simpsonIntegral(0,integralB);
+      const riemann=riemannIntegral(integralA,integralB,riemannCount);
+      const format=value=>value===null?"không xác định":value.toFixed(4);
+      document.getElementById("integralSummary").textContent=
+        `∫[${integralA}, ${integralB}] f(x)dx ≈ ${format(integral)} · Tổng Riemann (${riemannCount} hình) ≈ ${format(riemann)} · F(b)−F(a) ≈ ${format(fa===null||fb===null?null:fb-fa)}`;
+      document.getElementById("conceptCard").textContent=
+        `${conceptText()} Nguyên hàm tham khảo: F(x) = ${integralPrimitiveText}.`;
+    }
+
+    function applyIntegralFormula(source){
+      const error=document.getElementById("integralFormulaError");
+      try{
+        integralFunctionFn=compileFunctionFormula(source);
+        integralFormula=source.trim();
+        integralPrimitiveText=primitiveDescription(integralFormula);
+        error.textContent="";
+        updateIntegralReadout();drawAlternate();
+      }catch(exception){
+        error.textContent=exception.message;
+      }
+    }
+
+    function findFunctionKeyPoints(formula,minX,maxX,sampleCount){
+      const points=[];
+      const step=(maxX-minX)/sampleCount;
+      const evaluate=x=>{
+        try{
+          const y=formula.fn(x,0);
+          return Number.isFinite(y)?y:null;
+        }catch(_){
+          return null;
+        }
+      };
+      const addPoint=(x,y,type)=>{
+        if(!Number.isFinite(y))return;
+        const existing=points.find(point=>Math.abs(point.x-x)<step*.2);
+        if(existing){
+          if(!existing.types.includes(type))existing.types.push(type);
+        }else{
+          points.push({x,y,types:[type]});
+        }
+      };
+      const rootBetween=(left,right,leftY,rightY)=>{
+        for(let i=0;i<36;i++){
+          const middle=(left+right)/2,middleY=evaluate(middle);
+          if(middleY===null)break;
+          if(Math.abs(middleY)<1e-8)return {x:middle,y:middleY};
+          if((leftY<0&&middleY>0)||(leftY>0&&middleY<0)){
+            right=middle;rightY=middleY;
+          }else{
+            left=middle;leftY=middleY;
+          }
+        }
+        const x=(left+right)/2;
+        return {x,y:evaluate(x)};
+      };
+      const samples=Array.from({length:sampleCount+1},(_,index)=>{
+        const x=minX+index*step;
+        return {x,y:evaluate(x)};
+      });
+
+      if(minX<=0&&maxX>=0){
+        const y=evaluate(0);
+        if(y!==null)addPoint(0,y,"y-intercept");
+      }
+      for(let i=1;i<samples.length;i++){
+        const previous=samples[i-1],current=samples[i];
+        if(previous.y===null||current.y===null)continue;
+        if(previous.y===0)addPoint(previous.x,0,"x-intercept");
+        if((previous.y<0&&current.y>0)||(previous.y>0&&current.y<0)){
+          const root=rootBetween(previous.x,current.x,previous.y,current.y);
+          addPoint(root.x,root.y,"x-intercept");
+        }
+      }
+      if(samples[samples.length-1].y===0)addPoint(maxX,0,"x-intercept");
+
+      for(let i=1;i<samples.length-1;i++){
+        const before=samples[i-1],middle=samples[i],after=samples[i+1];
+        if(before.y===null||middle.y===null||after.y===null)continue;
+        const isMinimum=middle.y<before.y&&middle.y<after.y;
+        const isMaximum=middle.y>before.y&&middle.y>after.y;
+        if(!isMinimum&&!isMaximum)continue;
+        const denominator=before.y-2*middle.y+after.y;
+        const offset=denominator===0?0:.5*(before.y-after.y)/denominator*step;
+        const x=middle.x+Math.max(-step,Math.min(step,offset));
+        const y=evaluate(x);
+        addPoint(x,y,isMinimum?"minimum":"maximum");
+      }
+      return points;
+    }
+
+    function drawIntegral(size){
+      const {width:w,height:h,dpr}=size;
+      const left=42*dpr,right=w-18*dpr,top=24*dpr,bottom=h-28*dpr;
+      const plotWidth=right-left,plotHeight=bottom-top;
+      const xMin=-5,xMax=5,sampleCount=300;
+      const xPosition=x=>left+(x-xMin)/(xMax-xMin)*plotWidth;
+      const fValues=[],primitiveValues=[];
+      let maxAbs=1;
+      for(let i=0;i<=sampleCount;i++){
+        const x=xMin+i*(xMax-xMin)/sampleCount;
+        const f=evaluateIntegralFunction(x),F=simpsonIntegral(0,x,80);
+        fValues.push({x,y:f});primitiveValues.push({x,y:F});
+        if(f!==null)maxAbs=Math.max(maxAbs,Math.abs(f));
+        if(F!==null)maxAbs=Math.max(maxAbs,Math.abs(F));
+      }
+      const scaleY=plotHeight*.43/maxAbs,yPosition=y=>top+plotHeight/2-y*scaleY;
+
+      alternateCtx.strokeStyle="#e6eaf2";alternateCtx.lineWidth=dpr;
+      alternateCtx.font=`${10*dpr}px sans-serif`;alternateCtx.fillStyle="#8993a6";
+      for(let i=0;i<=10;i++){
+        const x=xMin+i;
+        const px=xPosition(x);
+        alternateCtx.beginPath();alternateCtx.moveTo(px,top);alternateCtx.lineTo(px,bottom);alternateCtx.stroke();
+        if(i%2===0){alternateCtx.textAlign="center";alternateCtx.fillText(String(x),px,bottom+15*dpr);}
+      }
+      for(let i=-2;i<=2;i++){
+        const py=yPosition(i*maxAbs/2);
+        alternateCtx.beginPath();alternateCtx.moveTo(left,py);alternateCtx.lineTo(right,py);alternateCtx.stroke();
+      }
+
+      const zeroY=yPosition(0);
+      const dx=(integralB-integralA)/riemannCount;
+      for(let i=0;i<riemannCount;i++){
+        const x0=integralA+i*dx,x1=x0+dx;
+        const value=evaluateIntegralFunction((x0+x1)/2);
+        if(value===null)continue;
+        const y=yPosition(value),topY=Math.min(y,zeroY);
+        alternateCtx.fillStyle=value*dx>=0?"rgba(84,116,216,.27)":"rgba(239,141,88,.30)";
+        alternateCtx.fillRect(xPosition(x0),topY,xPosition(x1)-xPosition(x0),Math.max(1,Math.abs(zeroY-y)));
+        alternateCtx.strokeStyle="rgba(84,116,216,.38)";alternateCtx.lineWidth=.7*dpr;
+        alternateCtx.strokeRect(xPosition(x0),topY,xPosition(x1)-xPosition(x0),Math.max(1,Math.abs(zeroY-y)));
+      }
+
+      alternateCtx.strokeStyle="#aeb8ca";alternateCtx.lineWidth=1.4*dpr;
+      alternateCtx.beginPath();alternateCtx.moveTo(left,zeroY);alternateCtx.lineTo(right,zeroY);
+      const yAxis=xPosition(0);alternateCtx.moveTo(yAxis,top);alternateCtx.lineTo(yAxis,bottom);alternateCtx.stroke();
+
+      const drawCurve=(values,color,width)=>{
+        alternateCtx.beginPath();let started=false;
+        values.forEach(point=>{
+          if(point.y===null){started=false;return;}
+          const x=xPosition(point.x),y=yPosition(point.y);
+          if(y<top||y>bottom){started=false;return;}
+          if(started)alternateCtx.lineTo(x,y);else alternateCtx.moveTo(x,y);
+          started=true;
+        });
+        alternateCtx.strokeStyle=color;alternateCtx.lineWidth=width*dpr;alternateCtx.stroke();
+      };
+      drawCurve(fValues,"#526fc1",2.5);
+      if(showPrimitive)drawCurve(primitiveValues,"#dd8b55",2);
+
+      alternateCtx.setLineDash([5*dpr,4*dpr]);alternateCtx.strokeStyle="#76839a";
+      [integralA,integralB].forEach(bound=>{
+        const x=xPosition(bound);alternateCtx.beginPath();alternateCtx.moveTo(x,top);alternateCtx.lineTo(x,bottom);alternateCtx.stroke();
+      });
+      alternateCtx.setLineDash([]);
+      alternateCtx.fillStyle="#68748b";alternateCtx.font=`700 ${11*dpr}px sans-serif`;
+      alternateCtx.textAlign="left";alternateCtx.fillText(`a = ${integralA}`,xPosition(integralA)+3*dpr,top+14*dpr);
+      alternateCtx.textAlign="right";alternateCtx.fillText(`b = ${integralB}`,xPosition(integralB)-3*dpr,top+14*dpr);
+      alternateCtx.textAlign="left";alternateCtx.fillStyle="#526fc1";alternateCtx.fillText("f(x)",left+5*dpr,top+14*dpr);
+      if(showPrimitive){alternateCtx.fillStyle="#dd8b55";alternateCtx.fillText("F(x)",left+42*dpr,top+14*dpr);}
+    }
+
+    function drawStatistics(size){
+      const {width:w,height:h,dpr}=size;
+      const {frequencies,error}=getStatisticsData();
+      alternateCtx.fillStyle="#53627b";alternateCtx.font=`700 ${13*dpr}px sans-serif`;
+      alternateCtx.textAlign="left";alternateCtx.textBaseline="alphabetic";
+      alternateCtx.fillText("Số lần xuất hiện theo kết quả",18*dpr,24*dpr);
+      if(error||!frequencies.length){
+        alternateCtx.fillStyle=error?"#b44c62":"#8792a5";
+        alternateCtx.font=`${12*dpr}px sans-serif`;
+        alternateCtx.textAlign="center";
+        alternateCtx.fillText(error||"Nhập kết quả và số lần để xem biểu đồ",w/2,h/2);
+        return;
+      }
+
+      const left=58*dpr,right=w-24*dpr,top=42*dpr,bottom=h-48*dpr;
+      const maxCount=Math.max(...frequencies.map(item=>item.count));
+      const yStep=Math.max(1,Math.ceil(maxCount/5));
+      const yMax=Math.ceil(maxCount/yStep)*yStep;
+      const minValue=frequencies[0].value,maxValue=frequencies[frequencies.length-1].value;
+      const xPadding=minValue===maxValue?Math.max(1,Math.abs(minValue)*.05):(maxValue-minValue)*.08;
+      const xMin=minValue-xPadding,xMax=maxValue+xPadding;
+      const xPosition=value=>left+(value-xMin)/(xMax-xMin)*(right-left);
+      const yPosition=count=>bottom-count/yMax*(bottom-top);
+
+      alternateCtx.strokeStyle="#e6eaf2";alternateCtx.lineWidth=dpr;
+      alternateCtx.font=`${10*dpr}px sans-serif`;alternateCtx.fillStyle="#8993a6";
+      alternateCtx.textAlign="right";alternateCtx.textBaseline="middle";
+      for(let count=0;count<=yMax;count+=yStep){
+        const y=yPosition(count);
+        alternateCtx.beginPath();alternateCtx.moveTo(left,y);alternateCtx.lineTo(right,y);alternateCtx.stroke();
+        alternateCtx.fillText(String(count),left-8*dpr,y);
+      }
+      if(frequencies.length<=16){
+        frequencies.forEach(({value})=>{
+          const x=xPosition(value);
+          alternateCtx.beginPath();alternateCtx.moveTo(x,top);alternateCtx.lineTo(x,bottom);alternateCtx.stroke();
+        });
+      }
+      alternateCtx.strokeStyle="#aeb8ca";alternateCtx.lineWidth=1.5*dpr;
+      alternateCtx.beginPath();alternateCtx.moveTo(left,top);alternateCtx.lineTo(left,bottom);alternateCtx.lineTo(right,bottom);alternateCtx.stroke();
+
+      alternateCtx.beginPath();
+      frequencies.forEach(({value,count},index)=>{
+        const x=xPosition(value),y=yPosition(count);
+        if(index===0)alternateCtx.moveTo(x,y);else alternateCtx.lineTo(x,y);
+      });
+      alternateCtx.strokeStyle="#5d79c9";alternateCtx.lineWidth=2.5*dpr;alternateCtx.stroke();
+
+      const labelEvery=Math.max(1,Math.ceil(frequencies.length/12));
+      alternateCtx.font=`${10*dpr}px sans-serif`;
+      alternateCtx.textAlign="center";alternateCtx.textBaseline="top";
+      frequencies.forEach(({value,count},index)=>{
+        const x=xPosition(value),y=yPosition(count);
+        alternateCtx.beginPath();alternateCtx.arc(x,y,4*dpr,0,Math.PI*2);
+        alternateCtx.fillStyle="#5d79c9";alternateCtx.fill();
+        alternateCtx.strokeStyle="#fff";alternateCtx.lineWidth=1.5*dpr;alternateCtx.stroke();
+        if(index%labelEvery===0||frequencies.length<=12){
+          alternateCtx.fillStyle="#5d79c9";
+          alternateCtx.fillText(`(${value}, ${count})`,x,y-17*dpr);
+          alternateCtx.fillStyle="#68748b";
+          alternateCtx.fillText(String(value),x,bottom+7*dpr);
+        }
+      });
+      alternateCtx.fillStyle="#68748b";alternateCtx.font=`${11*dpr}px sans-serif`;
+      alternateCtx.textAlign="center";alternateCtx.textBaseline="alphabetic";
+      alternateCtx.fillText("Kết quả",(left+right)/2,h-8*dpr);
+      alternateCtx.save();
+      alternateCtx.translate(15*dpr,(top+bottom)/2);
+      alternateCtx.rotate(-Math.PI/2);
+      alternateCtx.fillText("Số lần",0,0);
+      alternateCtx.restore();
+    }
+
+    function drawBallExperiment(size){
+      const {width:w,height:h,dpr}=size;
+      const boxWidth=Math.min(w*.3,210*dpr),boxHeight=Math.min(h*.47,190*dpr);
+      const boxTop=h*.35,boxBottom=boxTop+boxHeight;
+      const centers=[w*.29,w*.71];
+      const colors=["#e87983","#718bd0"];
+      const names=["Hộp đỏ","Hộp xanh"];
+      const radius=Math.min(12*dpr,boxWidth/9);
+      const slotCounts=[0,0];
+
+      centers.forEach((center,index)=>{
+        const x=center-boxWidth/2;
+        alternateCtx.fillStyle=index===0?"rgba(232,121,131,.11)":"rgba(113,139,208,.11)";
+        alternateCtx.fillRect(x,boxTop,boxWidth,boxHeight);
+        alternateCtx.strokeStyle=colors[index];alternateCtx.lineWidth=3*dpr;
+        alternateCtx.beginPath();
+        alternateCtx.moveTo(x,boxTop);alternateCtx.lineTo(x,boxBottom);
+        alternateCtx.lineTo(x+boxWidth,boxBottom);alternateCtx.lineTo(x+boxWidth,boxTop);
+        alternateCtx.stroke();
+        alternateCtx.fillStyle=colors[index];alternateCtx.font=`700 ${14*dpr}px sans-serif`;
+        alternateCtx.textAlign="center";alternateCtx.fillText(names[index],center,boxTop-12*dpr);
+      });
+
+      if(ballAssignments.length){
+        const eased=1-Math.pow(1-ballAnimationProgress,2);
+        ballAssignments.forEach((inRed,index)=>{
+          const boxIndex=inRed?0:1,slot=slotCounts[boxIndex]++;
+          const col=slot%3,row=Math.floor(slot/3);
+          const targetX=centers[boxIndex]+(col-1)*boxWidth*.27;
+          const targetY=boxBottom-radius-8*dpr-row*radius*2.15;
+          const startX=w/2+(index-(ballCount-1)/2)*radius*2.5;
+          const startY=26*dpr;
+          const x=startX+(targetX-startX)*eased;
+          const y=startY+(targetY-startY)*eased;
+          alternateCtx.beginPath();alternateCtx.arc(x,y,radius,0,Math.PI*2);
+          alternateCtx.fillStyle="#f2ae54";alternateCtx.fill();
+          alternateCtx.strokeStyle="#c17d32";alternateCtx.lineWidth=1.2*dpr;alternateCtx.stroke();
+          alternateCtx.beginPath();alternateCtx.arc(x-radius*.3,y-radius*.3,radius*.23,0,Math.PI*2);
+          alternateCtx.fillStyle="rgba(255,255,255,.8)";alternateCtx.fill();
+        });
+      }else{
+        for(let i=0;i<ballCount;i++){
+          const x=w/2+(i-(ballCount-1)/2)*radius*2.5,y=h*.15;
+          alternateCtx.beginPath();alternateCtx.arc(x,y,radius,0,Math.PI*2);
+          alternateCtx.fillStyle="#f2ae54";alternateCtx.fill();
+          alternateCtx.strokeStyle="#c17d32";alternateCtx.lineWidth=1.2*dpr;alternateCtx.stroke();
+        }
+        alternateCtx.fillStyle="#7d879a";alternateCtx.font=`${12*dpr}px sans-serif`;
+        alternateCtx.textAlign="center";alternateCtx.fillText("Bấm “Thả bóng” để bắt đầu",w/2,h*.25);
+      }
+
+      alternateCtx.fillStyle="#68748b";alternateCtx.font=`${11*dpr}px sans-serif`;
+      alternateCtx.textAlign="center";
+      alternateCtx.fillText(`Mỗi bóng vào hộp đỏ với xác suất ${Math.round(redProbability*100)}%`,w/2,h-12*dpr);
+    }
+
+    function combination(n,k){
+      if(k<0||k>n)return 0;
+      let result=1;
+      for(let i=1;i<=Math.min(k,n-k);i++)result=result*(n-i+1)/i;
+      return result;
+    }
+
+    function theoreticalProbability(){
+      return combination(ballCount,targetRedCount)*
+        Math.pow(redProbability,targetRedCount)*
+        Math.pow(1-redProbability,ballCount-targetRedCount);
+    }
+
+    function updateProbabilityReadout(){
+      const theoretical=theoreticalProbability();
+      const observed=trialCount?`${successfulTrials}/${trialCount} = ${(successfulTrials/trialCount*100).toFixed(1)}%`:"chưa chạy mô phỏng";
+      const summary=`Sự kiện: đúng ${targetRedCount}/${ballCount} bóng vào hộp đỏ · Lý thuyết: ${(theoretical*100).toFixed(2)}% · Mô phỏng: ${observed}`;
+      document.getElementById("probabilitySummary").textContent=summary;
+      document.getElementById("conceptCard").textContent=`${conceptText()} ${summary}.`;
+    }
+
+    function getStatisticsData(){
+      const counts=new Map();
+      let total=0;
+      for(const row of statisticsRows){
+        const source=row.value.trim(),countSource=row.count.trim();
+        if(!source&&!countSource)continue;
+        if(!source||!countSource)return {total:0,frequencies:[],error:"Hãy nhập cả kết quả và số lần xuất hiện cho mỗi dòng."};
+        const value=Number(source),count=Number(countSource);
+        if(!Number.isFinite(value))return {total:0,frequencies:[],error:"Kết quả cần là một số hợp lệ."};
+        if(!Number.isSafeInteger(count)||count<1)return {total:0,frequencies:[],error:"Số lần xuất hiện phải là số nguyên dương."};
+        counts.set(value,(counts.get(value)||0)+count);
+        total+=count;
+        if(!Number.isSafeInteger(total))return {total:0,frequencies:[],error:"Tổng số lần thử vượt giới hạn tính toán."};
+      }
+      const frequencies=Array.from(counts,([value,count])=>({value,count})).sort((a,b)=>a.value-b.value);
+      return {total,frequencies,error:""};
+    }
+
+    function renderStatisticsRows(){
+      const body=document.getElementById("statisticsRows");
+      body.replaceChildren();
+      statisticsRows.forEach((entry,index)=>{
+        const row=document.createElement("tr");
+        const resultCell=document.createElement("td");
+        const valueInput=document.createElement("input");
+        valueInput.className="statistics-trial-input";
+        valueInput.type="number";
+        valueInput.step="any";
+        valueInput.value=entry.value;
+        valueInput.setAttribute("aria-label",`Giá trị kết quả dòng ${index+1}`);
+        valueInput.addEventListener("input",()=>{
+          statisticsRows[index].value=valueInput.value;
+          updateStatisticsReadout();
+        });
+        resultCell.append(valueInput);
+        const countCell=document.createElement("td");
+        const countInput=document.createElement("input");
+        countInput.className="statistics-trial-input";
+        countInput.type="number";
+        countInput.min="1";
+        countInput.step="1";
+        countInput.value=entry.count;
+        countInput.setAttribute("aria-label",`Số lần xuất hiện dòng ${index+1}`);
+        countInput.addEventListener("input",()=>{
+          statisticsRows[index].count=countInput.value;
+          updateStatisticsReadout();
+        });
+        countCell.append(countInput);
+        const removeCell=document.createElement("td");
+        const remove=document.createElement("button");
+        remove.className="statistics-remove-row";
+        remove.type="button";
+        remove.textContent="×";
+        remove.title=`Xóa dòng ${index+1}`;
+        remove.setAttribute("aria-label",remove.title);
+        remove.disabled=statisticsRows.length===1;
+        remove.addEventListener("click",()=>{
+          statisticsRows.splice(index,1);
+          if(!statisticsRows.length)statisticsRows.push({value:"",count:""});
+          renderStatisticsRows();
+          updateStatisticsReadout();
+        });
+        removeCell.append(remove);
+        row.append(resultCell,countCell,removeCell);
+        body.append(row);
+      });
+    }
+
+    function updateStatisticsReadout(){
+      const {total:totalCount,error}=getStatisticsData();
+      const total=document.getElementById("statisticsTotal");
+      const errorBox=document.getElementById("statisticsError");
+      if(!total||!errorBox)return;
+      total.textContent=error?"Tổng số lần thử: —":`Tổng số lần thử: ${totalCount}`;
+      errorBox.textContent=error;
+      document.getElementById("conceptCard").textContent=conceptText();
+      drawAlternate();
+    }
+
+    function resetBallSimulation(){
+      ballAssignments=[];trialCount=0;successfulTrials=0;ballAnimationProgress=1;ballAnimationToken++;
+      updateProbabilityReadout();drawAlternate();
+    }
+
+    function animateBallDrop(){
+      const token=++ballAnimationToken,start=performance.now();
+      ballAnimationProgress=0;
+      function frame(now){
+        if(token!==ballAnimationToken||currentSection!=="probability")return;
+        ballAnimationProgress=Math.min((now-start)/650,1);
+        drawAlternate();
+        if(ballAnimationProgress<1)requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function runBallExperiment(repetitions,resetFirst=false){
+      if(resetFirst){trialCount=0;successfulTrials=0;}
+      ballAssignments=[];
+      for(let trial=0;trial<repetitions;trial++){
+        const outcome=Array.from({length:ballCount},()=>Math.random()<redProbability);
+        if(outcome.filter(Boolean).length===targetRedCount)successfulTrials++;
+        ballAssignments=outcome;
+      }
+      trialCount+=repetitions;
+      updateProbabilityReadout();animateBallDrop();
+    }
+
+    function conceptText(){
+      if(currentSection==="functions"){
+        const base={
+          "Cấp 2":"Nhập biểu thức theo x để vẽ y. Di chuột lên đồ thị để xem tọa độ của điểm.",
+          "THPT":"Dùng ^ để viết lũy thừa, ví dụ x^2; có thể nhập phương trình dạng y = ... hoặc f(x) = ... .",
+          "Đại học":"Với y = f(x), đạo hàm f'(x) biểu diễn hệ số góc tiếp tuyến và tốc độ biến thiên tại mỗi điểm."
+        };
+        return base[grade];
+      }
+      if(currentSection==="statistics"){
+        return "Nhập kết quả cùng số lần xuất hiện cho từng dòng. Tổng số lần thử và biểu đồ sẽ tự cập nhật.";
+      }
+      if(currentSection==="geometry"){
+        const base={
+          "Cấp 2":"Chu vi là độ dài quanh hình; diện tích là phần mặt phẳng hình đó chiếm.",
+          "THPT":"Từ bán kính r suy ra chu vi 2πr và diện tích πr²; tam giác có diện tích đáy nhân chiều cao chia hai.",
+          "Đại học":"Các công thức hình học có thể suy ra bằng tích phân; vectơ mô tả phương và độ dài của đoạn thẳng."
+        };
+        return base[grade];
+      }
+      if(currentSection==="integrals"){
+        const base={
+          "Cấp 2":"Các hình chữ nhật cộng lại để ước lượng phần diện tích có dấu dưới đồ thị; tăng số hình để kết quả gần hơn.",
+          "THPT":"Tích phân xác định là diện tích có dấu. Định lý cơ bản: ∫ₐᵇ f(x)dx = F(b)−F(a), khi F'(x)=f(x).",
+          "Đại học":"Tổng Riemann hội tụ về tích phân xác định khi độ rộng phân hoạch tiến về 0; nguyên hàm được xác định đến một hằng số."
+        };
+        return base[grade];
+      }
+      const base={
+        "Cấp 2":"Mỗi quả bóng được thả riêng lẻ; hãy đếm xem bao nhiêu quả vào hộp đỏ.",
+        "THPT":"Số bóng X trong hộp đỏ tuân theo phân phối nhị thức: P(X=k)=C(n,k)p^k(1-p)^(n-k).",
+        "Đại học":"Các lần thả độc lập tạo biến ngẫu nhiên X~Bin(n,p), với kỳ vọng np và phương sai np(1-p)."
+      };
+      return base[grade];
+    }
+
+    function setupLearningUi(){
+      const ui=document.getElementById("learningUi");
+      const gradeButtons=currentSection==="statistics"?"":["Cấp 2","THPT","Đại học"].map(name=>`<button data-grade="${name}" class="${grade===name?"active":""}">${name}</button>`).join("");
+      let controls="";
+      if(currentSection==="functions"){
+        controls=`<div class="equation-editor">
+          <div class="function-formula-list" id="functionFormulaRows"></div>
+          <div class="function-formula-actions">
+            <button type="button" id="addFunctionFormula">+ Thêm công thức</button>
+            <button type="button" id="applyFunctionFormula">Vẽ đồ thị</button>
+          </div>
+          <div class="equation-hint">Dùng x, + − × ÷, lũy thừa ^ (hoặc ²/³), sin, cos, tan, sqrt, exp, log. Nhập Bước/ô để mở rộng miền tọa độ; giao điểm và cực trị được đánh dấu, tọa độ bám theo chuột.</div>
+          <div class="equation-examples">
+            <button type="button" class="equation-example" data-expression="x^2">x²</button>
+            <button type="button" class="equation-example" data-expression="2x+1">2x + 1</button>
+            <button type="button" class="equation-example" data-expression="sin(x)">sin(x)</button>
+            <button type="button" class="equation-example" data-expression="x^3-3x">x³ − 3x</button>
+          </div>
+          <div class="formula-error" id="functionFormulaError" aria-live="polite"></div>
+        </div>`;
+      }else if(currentSection==="statistics"){
+        controls=`<div class="statistics-layout">
+          <section class="statistics-editor">
+            <div class="statistics-toolbar">
+              <p>Nhập mỗi kết quả và số lần xuất hiện vào một dòng.</p>
+              <button type="button" id="addStatisticsRow">+ Thêm kết quả</button>
+            </div>
+            <div class="statistics-table-wrap">
+              <table class="statistics-table">
+                <thead><tr><th>Kết quả</th><th>Số lần</th><th></th></tr></thead>
+                <tbody id="statisticsRows"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="statistics-result" aria-live="polite">
+            <strong id="statisticsTotal">Tổng số lần thử: 0</strong>
+            <div class="statistics-result-error" id="statisticsError"></div>
+          </section>
+        </div>`;
+      }else if(currentSection==="geometry"){
+        controls=`<div class="math-controls">
+          <select id="geometryType"><option value="circle" ${geometryType==="circle"?"selected":""}>Hình tròn</option><option value="triangle" ${geometryType==="triangle"?"selected":""}>Tam giác</option><option value="coordinate" ${geometryType==="coordinate"?"selected":""}>Tọa độ</option></select>
+          <label>Kích thước</label><input id="geometrySize" type="range" min=".5" max="5" step=".1" value="${geometrySize}"><output id="geometrySizeOut">${geometrySize}</output>
+        </div>`;
+      }else if(currentSection==="probability"){
+        controls=`<div class="math-controls">
+          <label for="ballCountInput">Số bóng</label><input id="ballCountInput" type="range" min="1" max="12" step="1" value="${ballCount}"><output id="ballCountOutput">${ballCount}</output>
+          <label for="redProbabilityInput">Xác suất vào hộp đỏ</label><input id="redProbabilityInput" type="range" min="0" max="1" step=".05" value="${redProbability}"><output id="redProbabilityOutput">${Math.round(redProbability*100)}%</output>
+          <label for="targetRedCountInput">Số bóng cần vào hộp đỏ</label><input id="targetRedCountInput" type="range" min="0" max="${ballCount}" step="1" value="${targetRedCount}"><output id="targetRedCountOutput">${targetRedCount}</output>
+        </div>
+        <div class="probability-actions">
+          <button type="button" class="probability-action primary" id="dropBallsButton">Thả bóng</button>
+          <button type="button" class="probability-action" id="repeatBallsButton">Chạy 100 lượt</button>
+          <button type="button" class="probability-action" id="resetBallsButton">Đặt lại</button>
+        </div>`;
+        controls+=`<div class="probability-summary" id="probabilitySummary" aria-live="polite"></div>`;
+      }else if(currentSection==="integrals"){
+        controls=`<div class="equation-editor">
+          <div class="equation-row">
+            <label for="integralFormula">f(x) =</label>
+            <input id="integralFormula" type="text" autocomplete="off" spellcheck="false" aria-label="Nhập công thức hàm số cần tích phân">
+            <button type="button" id="applyIntegralFormula">Vẽ đồ thị</button>
+          </div>
+          <div class="equation-hint">Nhập hàm số theo x, ví dụ x^2, sin(x), 2x+1. Phần tô màu biểu diễn tổng Riemann.</div>
+          <div class="equation-examples">
+            <button type="button" class="equation-example" data-integral-expression="x^2">x²</button>
+            <button type="button" class="equation-example" data-integral-expression="sin(x)">sin(x)</button>
+            <button type="button" class="equation-example" data-integral-expression="cos(x)">cos(x)</button>
+            <button type="button" class="equation-example" data-integral-expression="2x+1">2x + 1</button>
+          </div>
+          <div class="formula-error" id="integralFormulaError" aria-live="polite"></div>
+        </div>
+        <div class="math-controls">
+          <label for="integralStart">Từ a</label><input class="integral-bound" id="integralStart" type="number" min="-5" max="5" step=".1" value="${integralA}">
+          <label for="integralEnd">Đến b</label><input class="integral-bound" id="integralEnd" type="number" min="-5" max="5" step=".1" value="${integralB}">
+          <label for="riemannCountInput">Số hình</label><input id="riemannCountInput" type="range" min="4" max="40" step="1" value="${riemannCount}"><output id="riemannCountOutput">${riemannCount}</output>
+          <label class="toggle-row" for="primitiveToggle">Vẽ nguyên hàm F(x)</label><button class="switch ${showPrimitive?"on":""}" id="primitiveToggle" type="button" role="switch" aria-checked="${showPrimitive}" aria-label="Hiện đồ thị nguyên hàm"></button>
+        </div>
+        <div class="probability-summary" id="integralSummary" aria-live="polite"></div>`;
+      }
+      ui.innerHTML=`${gradeButtons?`<div class="grade-picker">${gradeButtons}</div>`:""}${controls}`;
+      document.getElementById("conceptCard").textContent=conceptText();
+
+      if(currentSection==="functions"){
+        const rows=document.getElementById("functionFormulaRows");
+        const renderFormulaRows=values=>{
+          rows.replaceChildren();
+          values.forEach((value,index)=>{
+            const row=document.createElement("div");
+            row.className="equation-row";
+            const color=document.createElement("span");
+            color.className="function-formula-color";
+            color.style.backgroundColor=functionFormulaColors[index%functionFormulaColors.length];
+            const label=document.createElement("label");
+            label.textContent=`y${index+1} =`;
+            const input=document.createElement("input");
+            input.className="function-formula-input";
+            input.type="text";
+            input.autocomplete="off";
+            input.spellcheck=false;
+            input.setAttribute("aria-label",`Nhập công thức hàm số thứ ${index+1}`);
+            input.value=value;
+            input.addEventListener("input",()=>{document.getElementById("functionFormulaError").textContent="";});
+            input.addEventListener("keydown",event=>{if(event.key==="Enter")applyFunctionFormula();});
+            const remove=document.createElement("button");
+            remove.type="button";
+            remove.className="function-formula-remove";
+            remove.textContent="×";
+            remove.title=`Xóa công thức thứ ${index+1}`;
+            remove.setAttribute("aria-label",remove.title);
+            remove.disabled=values.length===1;
+            remove.addEventListener("click",()=>{
+              const nextValues=Array.from(rows.querySelectorAll(".function-formula-input"),item=>item.value);
+              nextValues.splice(index,1);
+              renderFormulaRows(nextValues);
+            });
+            row.append(color,label,input,remove);
+            rows.append(row);
+          });
+        };
+        renderFormulaRows(functionFormulas.map(item=>item.expression));
+        document.getElementById("addFunctionFormula").addEventListener("click",()=>{
+          const values=Array.from(rows.querySelectorAll(".function-formula-input"),item=>item.value);
+          values.push("");
+          renderFormulaRows(values);
+          rows.querySelectorAll(".function-formula-input")[values.length-1].focus();
+        });
+        document.getElementById("applyFunctionFormula").addEventListener("click",applyFunctionFormula);
+        ui.querySelectorAll(".equation-example").forEach(button=>button.addEventListener("click",()=>{
+          rows.querySelector(".function-formula-input").value=button.dataset.expression;
+          applyFunctionFormula();
+        }));
+      }else if(currentSection==="statistics"){
+        renderStatisticsRows();
+        document.getElementById("addStatisticsRow").addEventListener("click",()=>{
+          statisticsRows.push({value:"",count:""});
+          renderStatisticsRows();
+          updateStatisticsReadout();
+          const inputs=document.querySelectorAll(".statistics-trial-input");
+          inputs[inputs.length-1].focus();
+        });
+        updateStatisticsReadout();
+      }
+
+      ui.querySelectorAll("[data-grade]").forEach(button=>button.addEventListener("click",()=>{
+        grade=button.dataset.grade;
+        ui.querySelectorAll("[data-grade]").forEach(item=>item.classList.toggle("active",item===button));
+        if(currentSection==="probability")updateProbabilityReadout();
+        else document.getElementById("conceptCard").textContent=conceptText();
+      }));
+
+      if(currentSection==="geometry"){
+        document.getElementById("geometryType").addEventListener("change",e=>{geometryType=e.target.value;drawAlternate();});
+        document.getElementById("geometrySize").addEventListener("input",e=>{
+          geometrySize=Number(e.target.value);document.getElementById("geometrySizeOut").textContent=geometrySize;drawAlternate();
+        });
+      }else if(currentSection==="probability"){
+        document.getElementById("ballCountInput").addEventListener("input",event=>{
+          ballCount=Number(event.target.value);
+          targetRedCount=Math.min(targetRedCount,ballCount);
+          document.getElementById("ballCountOutput").textContent=ballCount;
+          const targetInput=document.getElementById("targetRedCountInput");
+          targetInput.max=ballCount;targetInput.value=targetRedCount;
+          document.getElementById("targetRedCountOutput").textContent=targetRedCount;
+          resetBallSimulation();
+        });
+        document.getElementById("redProbabilityInput").addEventListener("input",event=>{
+          redProbability=Number(event.target.value);
+          document.getElementById("redProbabilityOutput").textContent=`${Math.round(redProbability*100)}%`;
+          resetBallSimulation();
+        });
+        document.getElementById("targetRedCountInput").addEventListener("input",event=>{
+          targetRedCount=Number(event.target.value);
+          document.getElementById("targetRedCountOutput").textContent=targetRedCount;
+          resetBallSimulation();
+        });
+        document.getElementById("dropBallsButton").addEventListener("click",()=>runBallExperiment(1));
+        document.getElementById("repeatBallsButton").addEventListener("click",()=>runBallExperiment(100,true));
+        document.getElementById("resetBallsButton").addEventListener("click",resetBallSimulation);
+        updateProbabilityReadout();
+      }else if(currentSection==="integrals"){
+        const formulaInput=document.getElementById("integralFormula");
+        formulaInput.value=integralFormula;
+        document.getElementById("applyIntegralFormula").addEventListener("click",()=>applyIntegralFormula(formulaInput.value));
+        formulaInput.addEventListener("keydown",event=>{if(event.key==="Enter")applyIntegralFormula(formulaInput.value);});
+        ui.querySelectorAll("[data-integral-expression]").forEach(button=>button.addEventListener("click",()=>{
+          formulaInput.value=button.dataset.integralExpression;
+          applyIntegralFormula(formulaInput.value);
+        }));
+        const updateBounds=()=>{
+          const startInput=document.getElementById("integralStart");
+          const endInput=document.getElementById("integralEnd");
+          const a=Number(startInput.value),b=Number(endInput.value);
+          if(!startInput.value||!endInput.value||!Number.isFinite(a)||!Number.isFinite(b)||a<-5||a>5||b<-5||b>5){
+            document.getElementById("integralFormulaError").textContent="Giới hạn a và b cần nằm trong khoảng −5 đến 5.";
+            return;
+          }
+          integralA=a;integralB=b;
+          document.getElementById("integralFormulaError").textContent="";
+          updateIntegralReadout();drawAlternate();
+        };
+        document.getElementById("integralStart").addEventListener("input",updateBounds);
+        document.getElementById("integralEnd").addEventListener("input",updateBounds);
+        document.getElementById("riemannCountInput").addEventListener("input",event=>{
+          riemannCount=Number(event.target.value);
+          document.getElementById("riemannCountOutput").textContent=riemannCount;
+          updateIntegralReadout();drawAlternate();
+        });
+        document.getElementById("primitiveToggle").addEventListener("click",event=>{
+          showPrimitive=!showPrimitive;
+          event.currentTarget.classList.toggle("on",showPrimitive);
+          event.currentTarget.setAttribute("aria-checked",String(showPrimitive));
+          drawAlternate();
+        });
+        updateIntegralReadout();
+      }
+    }
+
+    document.querySelectorAll(".nav-item").forEach(button=>{
+      button.addEventListener("click",()=>{
+        currentSection=button.dataset.section;
+        document.querySelectorAll(".nav-item").forEach(item=>item.classList.toggle("active",item===button));
+        const titles={
+          "volume":["Tính thể tích khối 3D","Nhập kích thước để xem công thức, kết quả và mô hình 3D"],
+          "functions":["Khám phá Hàm số","Nhập công thức để quan sát đồ thị thay đổi"],
+          "statistics":["Thống kê kết quả thử nghiệm","Nhập bảng kết quả và số lần xuất hiện để vẽ biểu đồ X–Y"],
+          "geometry":["Khám phá Hình học","Chọn hình và điều chỉnh kích thước"],
+          "probability":["Khám phá Xác suất","Thả bóng vào hộp để quan sát kết quả và xác suất"],
+          "integrals":["Tích phân và Nguyên hàm","Quan sát diện tích có dấu, tổng Riemann và đồ thị nguyên hàm"]
+        };
+        document.querySelector("h1").textContent=titles[currentSection][0];
+        document.querySelector(".subtitle").textContent=titles[currentSection][1];
+        const visual=document.querySelector(".visual-card");
+        const isLearningSection=currentSection==="functions"||currentSection==="statistics"||currentSection==="geometry"||currentSection==="probability"||currentSection==="integrals";
+        visual.classList.toggle("mode-solid",currentSection==="volume");
+        visual.classList.toggle("mode-alternate",isLearningSection);
+        visual.classList.toggle("mode-statistics",currentSection==="statistics");
+        document.querySelector(".workspace").classList.add("alternate-mode");
+        document.querySelector(".header-actions").style.display=currentSection==="volume"?"flex":"none";
+        autoSpin=false;
+        if(currentSection==="volume"){setupSolidUi();}
+        else{setupLearningUi();drawAlternate();}
+      });
+    });
+
+    alternateCanvas.addEventListener("pointermove",e=>{
+      if(alternateDragging&&currentSection==="functions"){
+        if(Math.abs(e.clientX-alternatePointerStartX)>3||Math.abs(e.clientY-alternatePointerStartY)>3)alternatePointerMoved=true;
+        if(!alternatePointerMoved)return;
+        const rect=alternateCanvas.getBoundingClientRect();
+        const scale=Math.min(rect.width,rect.height)/13*alternateView.zoom/axisStep;
+        alternateView.panX-=(e.clientX-alternateLastX)/scale;
+        alternateView.panY+=(e.clientY-alternateLastY)/scale;
+        alternateLastX=e.clientX;alternateLastY=e.clientY;
+        hoverFunctionX=(e.clientX-rect.left-rect.width/2)/scale+alternateView.panX;
+        drawAlternate();
+        return;
+      }
+      if(currentSection==="functions"){
+        const rect=alternateCanvas.getBoundingClientRect();
+        const scale=Math.min(rect.width,rect.height)/13*alternateView.zoom/axisStep;
+        const x=(e.clientX-rect.left-rect.width/2)/scale+alternateView.panX;
+        hoverFunctionX=x;
+        const cy=rect.height/2;
+        const values=functionFormulas.map(formula=>{
+          let y=null;
+          try{y=formula.fn(x,0);}catch(_){}
+          return Number.isFinite(y)?`${formula.expression}: ${y.toFixed(2)}`:null;
+        }).filter(Boolean);
+        if(!values.length)return;
+        document.getElementById("conceptCard").textContent=`x = ${x.toFixed(2)} · ${values.join(" · ")} · ${conceptText()}`;
+        drawAlternate();
+      }
+    });
+    alternateCanvas.addEventListener("pointerleave",()=>{
+      if(currentSection!=="volume"){
+        hoverFunctionX=null;
+        document.getElementById("conceptCard").textContent=conceptText();
+        if(currentSection==="functions")drawAlternate();
+      }
+    });
+    alternateCanvas.addEventListener("pointerdown",event=>{
+      if(currentSection!=="functions")return;
+      alternateDragging=true;
+      alternatePointerMoved=false;
+      alternatePointerStartX=event.clientX;
+      alternatePointerStartY=event.clientY;
+      alternateLastX=event.clientX;
+      alternateLastY=event.clientY;
+      alternateCanvas.setPointerCapture(event.pointerId);
+    });
+    alternateCanvas.addEventListener("pointerup",event=>{
+      if(alternateDragging&&!alternatePointerMoved&&currentSection==="functions"){
+        const rect=alternateCanvas.getBoundingClientRect();
+        const scale=Math.min(rect.width,rect.height)/13*alternateView.zoom/axisStep;
+        pinnedFunctionX=(event.clientX-rect.left-rect.width/2)/scale+alternateView.panX;
+        hoverFunctionX=pinnedFunctionX;
+        drawAlternate();
+      }
+      alternateDragging=false;
+    });
+    alternateCanvas.addEventListener("pointercancel",()=>alternateDragging=false);
+    alternateCanvas.addEventListener("wheel",event=>{
+      if(currentSection!=="functions")return;
+      event.preventDefault();
+      alternateView.zoom=Math.max(.5,Math.min(8,alternateView.zoom*(event.deltaY<0?1.15:.87)));
+      drawAlternate();
+    },{passive:false});
+
+    document.getElementById("alternateZoomIn").addEventListener("click",()=>{
+      alternateView.zoom=Math.min(8,alternateView.zoom*1.25);drawAlternate();
+    });
+    const axisStepInput=document.getElementById("axisStepInput");
+    const applyAxisStep=()=>{
+      const value=axisStepInput.valueAsNumber;
+      if(!Number.isFinite(value)||value<.001||value>1000000000){
+        axisStepInput.setCustomValidity("Bước tọa độ phải từ 0,001 đến 1.000.000.000.");
+        axisStepInput.reportValidity();
+        return;
+      }
+      axisStepInput.setCustomValidity("");
+      axisStep=value;
+      drawAlternate();
+    };
+    axisStepInput.addEventListener("change",applyAxisStep);
+    axisStepInput.addEventListener("keydown",event=>{if(event.key==="Enter")applyAxisStep();});
+    document.getElementById("alternateZoomOut").addEventListener("click",()=>{
+      alternateView.zoom=Math.max(.5,alternateView.zoom/1.25);drawAlternate();
+    });
+    document.getElementById("alternateResetView").addEventListener("click",()=>{
+      alternateView={zoom:1,panX:0,panY:0};drawAlternate();
+    });
+
+    document.getElementById("applyFormula").addEventListener("click",()=>applyFormula(formulaInput.value));
+    formulaInput.addEventListener("keydown",e=>{if(e.key==="Enter")applyFormula(formulaInput.value);});
+    document.querySelectorAll(".preset").forEach(button=>button.addEventListener("click",()=>{
+      formulaInput.value=button.dataset.formula;applyFormula(button.dataset.formula);
+    }));
+    document.getElementById("rangeInput").addEventListener("input",e=>{
+      range=Number(e.target.value);
+      document.getElementById("rangeOutput").textContent=range;draw();drawMini();
+    });
+    document.getElementById("densityInput").addEventListener("input",e=>{
+      density=Number(e.target.value);
+      document.getElementById("densityOutput").textContent=density;draw();
+    });
+    document.getElementById("gridToggle").addEventListener("click",e=>{
+      showGrid=!showGrid;e.currentTarget.classList.toggle("on",showGrid);draw();
+    });
+    document.getElementById("spinToggle").addEventListener("click",e=>{
+      autoSpin=!autoSpin;e.currentTarget.classList.toggle("on",autoSpin);
+    });
+    document.getElementById("pauseButton").addEventListener("click",e=>{
+      autoSpin=!autoSpin;document.getElementById("spinToggle").classList.toggle("on",autoSpin);e.currentTarget.textContent=autoSpin?"Ⅱ":"▶";
+    });
+    document.getElementById("resetView").addEventListener("click",()=>{
+      yaw=-.62;pitch=.78;zoom=1;
+      alternateView={zoom:1,panX:0,panY:0};
+      if(currentSection==="volume")drawSolid();else drawAlternate();
+    });
+    window.addEventListener("resize",()=>{draw();drawMini();drawAlternate();if(currentSection==="volume")drawSolid();});
+
+    setupSolidUi();
+  </script>
+</body>
+</html>
